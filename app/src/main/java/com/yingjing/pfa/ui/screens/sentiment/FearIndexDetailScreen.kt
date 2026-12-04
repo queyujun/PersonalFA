@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,8 +42,11 @@ import com.yingjing.pfa.R
 import com.yingjing.pfa.domain.model.FearScale
 import com.yingjing.pfa.domain.usecase.FearIndexStats
 import com.yingjing.pfa.domain.usecase.FearRange
+import com.yingjing.pfa.ui.components.GlassCard
 import com.yingjing.pfa.ui.components.MoneyText
-import com.yingjing.pfa.ui.theme.LocalBrandColors
+import com.yingjing.pfa.ui.theme.LocalMarketTokens
+import com.yingjing.pfa.ui.theme.MarketBackground
+import com.yingjing.pfa.ui.theme.MarketTheme
 import com.yingjing.pfa.ui.theme.LocalDarkTheme
 import com.yingjing.pfa.ui.theme.LocalSemanticColors
 import com.yingjing.pfa.ui.theme.SemanticColors
@@ -52,6 +56,16 @@ import com.yingjing.pfa.ui.theme.SemanticColors
 fun FearIndexDetailScreen(
     onBack: () -> Unit,
     viewModel: FearIndexDetailViewModel = hiltViewModel(),
+) {
+    MarketTheme {
+        FearIndexDetailContent(onBack, viewModel)
+    }
+}
+
+@Composable
+private fun FearIndexDetailContent(
+    onBack: () -> Unit,
+    viewModel: FearIndexDetailViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -63,7 +77,7 @@ fun FearIndexDetailScreen(
         viewModel.refreshEvents.collect { snackbar.showSnackbar(refreshMessage(context, it)) }
     }
 
-    Box(Modifier.fillMaxSize().background(LocalBrandColors.current.pageBackground)) {
+    MarketBackground {
         Column(Modifier.fillMaxSize()) {
             FearTopBar(title, state.refreshing, onBack, viewModel::refreshNow)
             if (state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -121,7 +135,7 @@ private fun HeaderCard(content: FearDetailContent, stale: Boolean, semantic: Sem
     val s = content.summary
     val id = content.id
     val isFng = id.scale == FearScale.FEAR_GREED
-    Card(Modifier.fillMaxWidth()) {
+    GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
@@ -138,7 +152,12 @@ private fun HeaderCard(content: FearDetailContent, stale: Boolean, semantic: Sem
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.Bottom) {
-                MoneyText(FearFormat.value(s.latest.value, id.decimals), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                MoneyText(
+                    FearFormat.value(s.latest.value, id.decimals),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Serif,
+                )
                 if (isFng) Text("/100", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.padding(bottom = 4.dp)) {
@@ -168,7 +187,7 @@ private fun HeaderCard(content: FearDetailContent, stale: Boolean, semantic: Sem
 private fun PositionCard(content: FearDetailContent, semantic: SemanticColors) {
     val isFng = content.id.scale == FearScale.FEAR_GREED
     val s = content.summary
-    Card(Modifier.fillMaxWidth()) {
+    GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.fear_position_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -220,7 +239,7 @@ private fun ChartCard(
     val overlayName = stringResource(id.overlay.labelRes)
     val primaryName = stringResource(id.nameRes)
     val colors = chartColors(semantic)
-    Card(Modifier.fillMaxWidth()) {
+    GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 14.dp)) {
             Text(
                 stringResource(R.string.fear_chart_title),
@@ -318,7 +337,7 @@ private fun ChartCard(
 private fun StatsCard(content: FearDetailContent) {
     val stats = content.rangeStats ?: return
     val d = if (content.id.scale == FearScale.FEAR_GREED) 1 else content.id.decimals
-    Card(Modifier.fillMaxWidth()) {
+    GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
@@ -385,7 +404,7 @@ private fun chartColors(semantic: SemanticColors): FearChartColors {
     val dark = LocalDarkTheme.current
     val zoneAlpha = if (dark) 0.16f else 0.12f
     return FearChartColors(
-        primary = LocalBrandColors.current.primary,
+        primary = LocalMarketTokens.current.env,
         overlay = semantic.overlayLine,
         axisText = scheme.onSurfaceVariant,
         grid = scheme.outline,

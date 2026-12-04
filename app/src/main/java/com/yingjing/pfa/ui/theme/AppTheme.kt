@@ -30,10 +30,14 @@ fun PersonalFaTheme(
     val colorScheme = colorSchemeFor(theme, darkTheme)
     val brand = brandColorsFor(theme, darkTheme)
     val semantic = semanticColorsFor(darkTheme)
+    val surface = surfaceTokensFor(darkTheme)
+    val market = marketTokensFor(darkTheme)
 
     CompositionLocalProvider(
         LocalBrandColors provides brand,
         LocalSemanticColors provides semantic,
+        LocalSurfaceTokens provides surface,
+        LocalMarketTokens provides market,
         LocalDarkTheme provides darkTheme,
     ) {
         MaterialTheme(
@@ -44,12 +48,12 @@ fun PersonalFaTheme(
     }
 }
 
-/** 兼容旧调用（无主题参数，按默认紫晶渲染）；新代码应改用带 themeId 的重载。 */
+/** 兼容旧调用（无主题参数，按默认暖纸渲染）；新代码应改用带 themeId 的重载。 */
 @Composable
 fun PersonalFaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
-) = PersonalFaTheme(themeId = AppTheme.VIOLET.id, darkTheme = darkTheme, content = content)
+) = PersonalFaTheme(themeId = AppTheme.PAPER.id, darkTheme = darkTheme, content = content)
 
 /** 当前是否深色模式（含 App 内强制档）；由 [PersonalFaTheme] 提供，默认浅色。 */
 val LocalDarkTheme = staticCompositionLocalOf { false }

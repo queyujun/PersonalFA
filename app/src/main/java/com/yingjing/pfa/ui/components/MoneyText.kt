@@ -27,13 +27,14 @@ fun MoneyText(
     fontWeight: FontWeight? = null,
     style: TextStyle = TextStyle.Default,
     textAlign: TextAlign? = null,
+    fontFamily: FontFamily = FontFamily.Monospace,
 ) {
     Text(
         text = text,
         modifier = modifier,
         color = color,
         fontWeight = fontWeight,
-        fontFamily = FontFamily.Monospace,
+        fontFamily = fontFamily,
         style = style,
         textAlign = textAlign,
     )

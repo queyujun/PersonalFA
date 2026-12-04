@@ -11,11 +11,12 @@ class AppThemeTest {
         assertEquals(AppTheme.BLUE, AppTheme.fromId("blue"))
         assertEquals(AppTheme.GREEN, AppTheme.fromId("green"))
         assertEquals(AppTheme.ORANGE, AppTheme.fromId("orange"))
+        assertEquals(AppTheme.PAPER, AppTheme.fromId("paper"))
     }
 
     @Test
-    fun fromIdFallsBackToVioletForNull() {
-        assertEquals(AppTheme.VIOLET, AppTheme.fromId(null))
+    fun fromIdFallsBackToPaperForNull() {
+        assertEquals(AppTheme.PAPER, AppTheme.fromId(null))
     }
 
     @Test
@@ -27,10 +28,10 @@ class AppThemeTest {
     }
 
     @Test
-    fun fromIdFallsBackToVioletForUnknownId() {
-        // 拼写错误 / 任意字符串 → 回退默认紫晶，不抛异常
-        assertEquals(AppTheme.VIOLET, AppTheme.fromId("vintage"))
-        assertEquals(AppTheme.VIOLET, AppTheme.fromId(""))
-        assertEquals(AppTheme.VIOLET, AppTheme.fromId("VIOLET"))
+    fun fromIdFallsBackToPaperForUnknownId() {
+        // 拼写错误 / 任意字符串 → 回退默认暖纸，不抛异常
+        assertEquals(AppTheme.PAPER, AppTheme.fromId("vintage"))
+        assertEquals(AppTheme.PAPER, AppTheme.fromId(""))
+        assertEquals(AppTheme.PAPER, AppTheme.fromId("VIOLET"))
     }
 }

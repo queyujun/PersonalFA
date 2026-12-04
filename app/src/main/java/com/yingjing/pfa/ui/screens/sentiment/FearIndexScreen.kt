@@ -52,8 +52,11 @@ import com.yingjing.pfa.domain.model.PriceSeriesId
 import com.yingjing.pfa.domain.repository.SentimentRefreshOutcome
 import com.yingjing.pfa.domain.repository.SentimentRefreshResult
 import com.yingjing.pfa.domain.usecase.FearComposite
+import com.yingjing.pfa.ui.components.GlassCard
 import com.yingjing.pfa.ui.components.MoneyText
-import com.yingjing.pfa.ui.theme.LocalBrandColors
+import com.yingjing.pfa.ui.theme.LocalMarketTokens
+import com.yingjing.pfa.ui.theme.MarketBackground
+import com.yingjing.pfa.ui.theme.MarketTheme
 import com.yingjing.pfa.ui.theme.LocalSemanticColors
 
 /** 恐慌指数总览页：综合温度 + 分组卡片（股市波动率 / 加密情绪 / 商品波动率）。 */
@@ -62,6 +65,17 @@ fun FearIndexScreen(
     onBack: () -> Unit,
     onOpenDetail: (FearIndexId) -> Unit,
     viewModel: FearIndexViewModel = hiltViewModel(),
+) {
+    MarketTheme {
+        FearIndexContent(onBack, onOpenDetail, viewModel)
+    }
+}
+
+@Composable
+private fun FearIndexContent(
+    onBack: () -> Unit,
+    onOpenDetail: (FearIndexId) -> Unit,
+    viewModel: FearIndexViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -72,7 +86,7 @@ fun FearIndexScreen(
         viewModel.refreshEvents.collect { snackbar.showSnackbar(refreshMessage(context, it)) }
     }
 
-    Box(Modifier.fillMaxSize().background(LocalBrandColors.current.pageBackground)) {
+    MarketBackground {
         Column(Modifier.fillMaxSize()) {
             FearTopBar(
                 title = stringResource(R.string.fear_title),
@@ -132,12 +146,12 @@ private fun FearOverviewContent(state: FearOverviewUi, onOpenDetail: (FearIndexI
 /** 综合恐慌温度 hero 卡（品牌渐变）。 */
 @Composable
 private fun CompositeHero(composite: FearComposite) {
-    val brand = LocalBrandColors.current
+    val market = LocalMarketTokens.current
     val semantic = LocalSemanticColors.current
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Brush.linearGradient(listOf(brand.gradientStart, brand.gradientEnd)), RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(market.heroGradient), RoundedCornerShape(20.dp))
             .padding(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -154,7 +168,7 @@ private fun CompositeHero(composite: FearComposite) {
             Text(" / 100", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp))
         }
         Spacer(Modifier.height(8.dp))
-        PercentileTrack(composite.score, semantic, knobColor = Color.White, surface = brand.gradientStart)
+        PercentileTrack(composite.score, semantic, knobColor = Color.White, surface = market.gradient.first())
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             listOf(R.string.fear_scale_calm, R.string.fear_scale_neutral, R.string.fear_scale_fear).forEach {
                 Text(stringResource(it), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
@@ -175,10 +189,11 @@ private fun FearIndexCard(card: FearCardUi, onClick: () -> Unit) {
     val s = card.summary
     val id = s.id
     val semantic = LocalSemanticColors.current
+    val market = LocalMarketTokens.current
     val levelColor = s.level.color(semantic)
     val name = stringResource(id.nameRes)
     val isFng = id.scale == FearScale.FEAR_GREED
-    Card(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.cd_fear_open_detail, name)) { onClick() },
@@ -223,7 +238,7 @@ private fun FearIndexCard(card: FearCardUi, onClick: () -> Unit) {
             }
             Sparkline(
                 card.spark,
-                color = if (isFng) semantic.fearHigh else LocalBrandColors.current.primary,
+                color = if (isFng) market.sent else market.env,
                 modifier = Modifier.fillMaxWidth().height(36.dp).padding(top = 8.dp),
             )
             Text(

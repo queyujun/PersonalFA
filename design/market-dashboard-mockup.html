@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>盈睿伴 · 市场状态四层仪表盘 设计稿 v1</title>
+<style>
+  :root{
+    --page:#eef0f3; --surface:#fff; --surface-2:#f7f8fa; --surface-3:#eef1f5;
+    --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781; --hair:#e6e6e2;
+    --primary:#2a78d6; --primary-weak:#e7f0fc;
+    --brand-a:#2a78d6; --brand-b:#1c5cab; --hero-ink:#fff;
+    --up:#d03b3b; --down:#0ca30c;
+    --env:#2a78d6; --env-weak:#e7f0fc;
+    --real:#b9722f; --real-weak:#fbf0e6;
+    --sent:#cf4b3f; --sent-weak:#fbecea;
+    --trend:#7a5cc4; --trend-weak:#f0ebfb;
+    --calm:#2f9e6f; --warm:#e0a126; --hot:#cf4b3f; --extreme:#a5281d;
+    --shadow:0 18px 40px rgba(15,17,21,.16); --radius:20px;
+    --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  [data-theme="dark"]{
+    --page:#0e1216; --surface:#171c22; --surface-2:#1e242c; --surface-3:#252d37;
+    --ink:#f2f4f7; --ink-2:#b9c0cb; --muted:#8b95a3; --hair:#2a323c;
+    --primary:#8fcbfb; --primary-weak:#1b2f42;
+    --brand-a:#1e4e73; --brand-b:#3a6e91; --hero-ink:#f7fbff;
+    --up:#ef6e6e; --down:#57d867;
+    --env:#8fcbfb; --env-weak:#1b2f42;
+    --real:#f0b072; --real-weak:#33241a;
+    --sent:#ff8a7d; --sent-weak:#3a201d;
+    --trend:#b9a6ff; --trend-weak:#291f42;
+    --calm:#5fd49a; --warm:#ffc35c; --hot:#ff7a6b; --extreme:#ff5a4a;
+    --shadow:0 22px 48px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--page);color:var(--ink);-webkit-font-smoothing:antialiased;padding:30px 22px 70px;transition:background .2s,color .2s}
+  .head{max-width:1360px;margin:0 auto 26px}
+  .head h1{font-size:27px;font-weight:800;letter-spacing:.4px}
+  .head .sub{color:var(--ink-2);margin-top:7px;font-size:14px;line-height:1.75;max-width:1000px}
+  .legend-conv{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+  .tag{background:var(--surface);border:1px solid var(--hair);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+  .tag.new{border-color:var(--primary);color:var(--primary);background:var(--primary-weak);font-weight:700}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .theme-btn{margin-left:auto;background:var(--surface);border:1px solid var(--hair);color:var(--ink-2);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--font)}
+  .theme-btn:hover{color:var(--primary);border-color:var(--primary)}
+  .board{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;gap:42px 30px;justify-content:center;align-items:flex-start}
+  .frame{width:352px}
+  .frame .cap{font-size:13px;font-weight:700;margin:0 0 4px 6px}
+  .frame .cap span{font-weight:400;color:var(--muted)}
+  .phone{width:352px;background:var(--surface-2);border:10px solid #0f1115;border-radius:40px;overflow:hidden;position:relative;box-shadow:var(--shadow)}
+  .phone.h1{height:780px} .phone.h2{height:1900px} .phone.h3{height:1180px}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--page)}
+  .statusbar{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:11.5px;font-weight:700;flex:none}
+  .appbar{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;flex:none}
+  .appbar .title{font-size:17px;font-weight:800}
+  .appbar .ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink-2)}
+  .appbar .logo{font-size:17px;font-weight:900;letter-spacing:.6px;color:var(--primary)}
+  .body{flex:1;overflow:hidden;padding:0 14px 12px;position:relative}
+  .scrollhint{position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(transparent,var(--page));pointer-events:none}
+  .nav{height:62px;background:var(--surface);border-top:1px solid var(--hair);display:flex;align-items:center;justify-content:space-around;flex:none}
+  .nav div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted)}
+  .nav div.on{color:var(--primary);font-weight:700}
+  .nav .ni{font-size:19px}
+  .card{background:var(--surface);border:1px solid var(--hair);border-radius:var(--radius);padding:14px;margin-bottom:11px}
+  .ct{font-size:12.5px;color:var(--ink-2);font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+  .ct .link{color:var(--primary);font-weight:700}
+  .muted{color:var(--muted)} .xs{font-size:11px} .small{font-size:12px}
+  .num{font-variant-numeric:tabular-nums}
+  .hero{background:linear-gradient(135deg,var(--brand-a),var(--brand-b));border-radius:var(--radius);padding:16px;color:var(--hero-ink);margin-bottom:11px}
+  .hero .lb{font-size:12px;opacity:.88;display:flex;justify-content:space-between;align-items:center}
+  .hero .big{font-size:30px;font-weight:900;margin:3px 0 1px;line-height:1.1;letter-spacing:.4px}
+  .hero .big small{font-size:13px;font-weight:600;opacity:.7}
+  .pill{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:8px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .pill.env{background:var(--env-weak);color:var(--env)}
+  .pill.real{background:var(--real-weak);color:var(--real)}
+  .pill.sent{background:var(--sent-weak);color:var(--sent)}
+  .pill.trend{background:var(--trend-weak);color:var(--trend)}
+  .pill.hot{background:rgba(207,75,63,.13);color:var(--hot)}
+  .pill.warm{background:rgba(224,161,38,.15);color:var(--warm)}
+  .pill.cool{background:rgba(47,158,111,.14);color:var(--calm)}
+  .pill.neutral{background:var(--surface-3);color:var(--ink-2)}
+  .pill.on-dark{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .grid4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tile{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 11px}
+  .tile .k{font-size:11px;opacity:.85;display:flex;justify-content:space-between;align-items:center}
+  .tile .v{font-size:23px;font-weight:900;line-height:1.15;margin-top:2px}
+  .tile .v small{font-size:11px;font-weight:600;opacity:.7}
+  .tile .s{font-size:10.5px;opacity:.9;margin-top:2px;line-height:1.4}
+  .section{display:flex;align-items:baseline;justify-content:space-between;margin:15px 2px 8px}
+  .section .st{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .section .st i{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .section .ss{font-size:10.5px;color:var(--muted)}
+  .idx-name{font-size:15px;font-weight:800}
+  .idx-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .idx-value{font-size:23px;font-weight:900;line-height:1.05}
+  .idx-chg{font-size:11px;font-weight:700;margin-top:2px;text-align:right}
+  .row-line{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .pct-wrap{margin-top:9px}
+  .pct-label{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:5px}
+  .pct-label b{color:var(--ink-2);font-weight:800}
+  .pct-track{height:7px;border-radius:999px;position:relative;background:linear-gradient(90deg,var(--calm),var(--warm) 50%,var(--hot) 85%,var(--extreme))}
+  .pct-track.inv{background:linear-gradient(90deg,var(--hot),var(--warm) 50%,var(--calm) 85%,#1f8a53)}
+  .pct-track i{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:var(--surface);border:2.5px solid var(--ink);transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .spark{height:30px;width:100%;margin-top:7px}
+  .spark.sm{height:18px;margin-top:4px}
+  .spark svg{width:100%;height:100%;display:block;overflow:visible}
+  .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .metric{background:var(--surface-2);border-radius:12px;padding:9px 11px}
+  .metric .k{font-size:10.5px;color:var(--muted)}
+  .metric .v{font-size:15px;font-weight:800;margin-top:2px}
+  .metric .v small{font-size:10px;font-weight:600;color:var(--muted)}
+  .chart-box{height:230px;margin-top:6px;position:relative}
+  .chart-box canvas{width:100%;height:230px;display:block}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+  .chip{font-size:11px;padding:5px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--hair);color:var(--ink-2);white-space:nowrap}
+  .chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  .switch-row{display:flex;align-items:center;justify-content:space-between;margin:6px 0 0;font-size:12px}
+  .sw{width:36px;height:20px;border-radius:999px;background:var(--surface-3);position:relative}
+  .sw.on{background:var(--primary)}
+  .sw i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sw.on i{left:18px}
+  .note-card{background:var(--surface-2);border:1px solid var(--hair);border-radius:16px;padding:12px 14px;margin-top:11px;font-size:11.5px;color:var(--ink-2);line-height:1.65}
+  .note-card b{color:var(--ink)}
+  .src{font-size:10px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+  .mini{background:var(--surface-2);border-radius:11px;padding:7px 8px}
+  .mini .k{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini .v{font-size:12.5px;font-weight:800;margin-top:1px}
+  .mini .c{font-size:9.5px;font-weight:700;margin-top:1px}
+  .rows{display:flex;flex-direction:column}
+  .r{display:flex;align-items:center;gap:8px;padding:6.5px 0;border-bottom:1px solid var(--hair)}
+  .r:last-child{border-bottom:none}
+  .r .nm{font-size:12px;font-weight:700;width:74px;flex:none;white-space:nowrap}
+  .r .bar{flex:1;height:5px;border-radius:99px;background:var(--surface-3);position:relative;overflow:hidden}
+  .r .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+  .r .vv{font-size:12px;font-weight:800;width:56px;text-align:right;flex:none}
+  .r .pp{font-size:10px;color:var(--muted);width:46px;text-align:right;flex:none}
+  .entry-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--hair)}
+  .entry-row:last-of-type{border-bottom:none}
+  .entry-row .nm{width:46px;font-size:12.5px;font-weight:800;flex:none}
+  .entry-row .val{width:52px;font-size:17px;font-weight:900;text-align:right;flex:none}
+  .entry-row .mid{flex:1;min-width:0}
+  .entry-row .st{display:flex;justify-content:flex-end;margin-top:2px}
+  .entry-row .sub{font-size:9.5px;color:var(--muted);text-align:right;margin-top:2px}
+  .dots3{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}
+  .dots3 i{width:7px;height:7px;border-radius:50%;background:var(--surface-3)}
+  .dots3 i.on{background:var(--trend)}
+  .notes{max-width:1360px;margin:44px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px}
+  .note-block{background:var(--surface);border:1px solid var(--hair);border-radius:18px;padding:18px 20px}
+  .note-block h3{font-size:14px;font-weight:800;margin-bottom:8px}
+  .note-block p,.note-block li{font-size:12.5px;color:var(--ink-2);line-height:1.8}
+  .note-block ul{padding-left:17px}
+  .note-block code{background:var(--surface-2);border:1px solid var(--hair);border-radius:5px;padding:1px 5px;font-size:11.5px}
+  .note-block table{width:100%;border-collapse:collapse;margin-top:6px}
+  .note-block th,.note-block td{font-size:11.5px;color:var(--ink-2);text-align:left;padding:5px 4px;border-bottom:1px solid var(--hair)}
+  .note-block th{color:var(--muted);font-weight:700}
+  @media (max-width:760px){ body{padding:20px 10px 50px} .phone{transform:scale(.94);transform-origin:top center} }
+</style>
+</head>
+<body>
+<div class="head">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <h1>盈睿伴 · 市场状态四层仪表盘</h1>
+    <button class="theme-btn" id="themeBtn">切换深色预览</button>
+  </div>
+  <p class="sub">在现有「恐慌指数」基础上增加「环境 / 实体 / 趋势」三层：利率与信用、铜金比与粮食、200 日均线与算力。数值取自 2026-12-01 至 12-03 的真实收盘，仅用于评估布局与信息密度。</p>
+  <p class="sub" style="margin-top:8px;color:#b45309"><b>实现阶段数据源修正：</b>高收益债利差 BAMLH0A0HYM2 受 ICE 授权限制，FRED 只提供最近 3 年，无法计算 5 年分位；实现改用 Baa−10Y 信用利差（1986 年起）。因此「环境」真实读数由设计稿的 64 偏紧修正为约 41 中性——信用利差偏松、曲线偏平、金融条件中性。其余层与指标不变。</p>
+  <div class="legend-conv">
+    <span class="tag new">新增 10 个指标</span>
+    <span class="tag"><span class="dot" style="background:var(--env)"></span>环境</span>
+    <span class="tag"><span class="dot" style="background:var(--real)"></span>实体</span>
+    <span class="tag"><span class="dot" style="background:var(--sent)"></span>情绪</span>
+    <span class="tag"><span class="dot" style="background:var(--trend)"></span>趋势</span>
+    <span class="tag">海运暂不纳入（无稳定免费源）</span>
+  </div>
+</div>
+<div class="board">
+  <div class="frame">
+    <p class="cap">① 总览 · 新的入口卡 <span>（替换原「恐慌指数」卡，四层一览）</span></p>
+    <div class="phone h1">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><div class="ic">⚙</div><div class="logo">盈睿伴</div><div class="ic">⟳</div></div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 10px">
+            <span style="font-size:19px;font-weight:900">总览</span><span class="xs muted">12 月 3 日</span>
+          </div>
+          <div class="hero" style="padding:15px 16px">
+            <div class="lb"><span>总资产净值</span><span style="opacity:.72">CNY</span></div>
+            <div class="big"><small>¥</small> 2,846,300</div>
+            <div class="small" style="opacity:.85">总资产 ¥3,120,000 · 总负债 ¥273,700</div>
+          </div>
+
+          <div class="card" style="border-color:var(--primary);box-shadow:0 4px 16px rgba(42,120,214,.08)">
+            <div class="ct"><span>市场状态</span><span class="link">查看全部 ›</span></div>
+            
+      <div class="entry-row">
+        <div class="nm">环境</div>
+        <div class="mid">
+          <div class="bar" style="height:5px;border-radius:99px;background:var(--surface-3);position:relative;overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:64.0%;border-radius:99px;background:var(--env)"></i></div>
+          
+        </div>
+        <div class="val num">64</div>
+        <div class="st"><span class="pill env">偏紧</span></div>
+      </div>
+            
+      <div class="entry-row">
+        <div class="nm">实体</div>
+        <div class="mid">
+          <div class="bar" style="height:5px;border-radius:99px;background:var(--surface-3);position:relative;overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:32.0%;border-radius:99px;background:var(--real)"></i></div>
+          
+        </div>
+        <div class="val num">32</div>
+        <div class="st"><span class="pill real">偏冷</span></div>
+      </div>
+            
+      <div class="entry-row">
+        <div class="nm">情绪</div>
+        <div class="mid">
+          <div class="bar" style="height:5px;border-radius:99px;background:var(--surface-3);position:relative;overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:52.0%;border-radius:99px;background:var(--sent)"></i></div>
+          
+        </div>
+        <div class="val num">52</div>
+        <div class="st"><span class="pill sent">中性</span></div>
+      </div>
+            
+      <div class="entry-row">
+        <div class="nm">趋势</div>
+        <div class="mid">
+          <div class="dots3"><i class="on"></i><i class="on"></i><i></i></div>
+          <div class="sub">SPX +0.5% · BTC −16.9%</div>
+        </div>
+        <div class="val num">分化</div>
+        <div class="st"><span class="pill trend">2/3 在线上</span></div>
+      </div>
+            <div class="pct-label" style="margin-top:9px"><span>更新于 12-03</span><span>10 个新增 + 6 个情绪指标</span></div>
+          </div>
+
+          <div style="display:flex;gap:10px;opacity:.55;margin-top:2px">
+            <div class="card" style="flex:1;margin:0"><div class="ct" style="margin-bottom:3px">AI 资产报告</div><div class="xs muted">7 节结构化长文</div></div>
+            <div class="card" style="flex:1;margin:0"><div class="ct" style="margin-bottom:3px">AI 持仓分析</div><div class="xs muted">聚焦问题与建议</div></div>
+          </div>
+        </div>
+        <div class="scrollhint"></div>
+        <div class="nav">
+          <div class="on"><span class="ni">◉</span><span>总览</span></div><div><span class="ni">▤</span><span>资产</span></div>
+          <div><span class="ni">▣</span><span>订阅</span></div><div><span class="ni">◔</span><span>提醒</span></div><div><span class="ni">◯</span><span>我的</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="frame">
+    <p class="cap">② 市场状态总览 <span>（四层 + 12 个指标，滚动查看）</span></p>
+    <div class="phone h2">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><div class="ic">‹</div><div class="title">市场状态</div><div class="ic">⟳</div></div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;margin:0 2px 9px">
+            <span class="xs muted">四层视角 · 越高越紧 / 越热 / 越恐慌</span><span class="xs muted">截至 12-03</span>
+          </div>
+
+          <div class="hero">
+            <div class="lb"><span>市场状态</span><span class="xs" style="opacity:.75">16 个指标</span></div>
+            <div class="grid4" style="margin-top:10px">
+              <div class="tile"><div class="k"><span>环境</span><span class="pill on-dark">偏紧</span></div><div class="v num">64<small>/100</small></div><div class="s">信用利差接近一年最阔<br>曲线接近一年最平</div></div>
+              <div class="tile"><div class="k"><span>实体</span><span class="pill on-dark">偏冷</span></div><div class="v num">32<small>/100</small></div><div class="s">铜金比中位偏下<br>算力增速回落</div></div>
+              <div class="tile"><div class="k"><span>情绪</span><span class="pill on-dark">中性</span></div><div class="v num">52<small>/100</small></div><div class="s">VIX 中性<br>加密极度恐慌</div></div>
+              <div class="tile"><div class="k"><span>趋势</span><span class="pill on-dark">分化</span></div><div class="v num">2<small>/3 在线上</small></div><div class="s">SPX +0.5%<br>BTC −16.9%</div></div>
+            </div>
+          </div>
+
+          <div class="section"><span class="st"><i style="background:var(--env)"></i>环境与流动性</span><span class="ss">越高 = 越紧</span></div>
+          
+      <div class="card">
+        <div class="row-line">
+          <div><div class="idx-name">期限利差</div><div class="idx-sub">10Y − 2Y · FRED</div></div>
+          <div style="text-align:right"><div class="idx-value num">0.21<small style="font-size:12px">%</small></div><div class="idx-chg muted">近 1 年最低</div></div>
+        </div>
+        <div class="pct-wrap">
+          <div class="pct-label"><span>5 年分位 <b>53%</b></span><span>近 1 年 1%</span></div>
+          <div class="pct-track"><i style="left:52.6%"></i></div>
+        </div>
+        <div class="spark" data-key="t10" data-mode="y1" data-color="env"></div>
+        <div class="xs muted" style="margin-top:4px">近 5 年有 541 天倒挂（负值）</div>
+      </div>
+          
+      <div class="card">
+        <div class="row-line">
+          <div><div class="idx-name">高收益债利差</div><div class="idx-sub">HY OAS · FRED</div></div>
+          <div style="text-align:right"><div class="idx-value num">3.51<small style="font-size:12px">%</small></div><div class="idx-chg muted">信用在走阔</div></div>
+        </div>
+        <div class="pct-wrap">
+          <div class="pct-label"><span>5 年分位 <b>92%</b></span><span>近 1 年 97%</span></div>
+          <div class="pct-track"><i style="left:91.5%"></i></div>
+        </div>
+        <div class="spark" data-key="hy" data-mode="y1" data-color="env"></div>
+        <div class="xs muted" style="margin-top:4px">信用先于股票定价风险</div>
+      </div>
+          
+      <div class="card">
+        <div class="row-line">
+          <div><div class="idx-name">金融条件</div><div class="idx-sub">NFCI · 周频</div></div>
+          <div style="text-align:right"><div class="idx-value num">−0.41</div><div class="idx-chg muted">边际收紧</div></div>
+        </div>
+        <div class="pct-wrap">
+          <div class="pct-label"><span>5 年分位 <b>54%</b></span><span>近 1 年 99%</span></div>
+          <div class="pct-track"><i style="left:54.4%"></i></div>
+        </div>
+        <div class="spark" data-key="nfci" data-mode="y1" data-color="env"></div>
+        
+      </div>
+
+          <div class="section"><span class="st"><i style="background:var(--real)"></i>实体经济</span><span class="ss">越高 = 越热</span></div>
+          
+      <div class="card">
+        <div class="row-line">
+          <div><div class="idx-name">铜金比</div><div class="idx-sub">伦铜 ÷ 纽约金 · 日线</div></div>
+          <div style="text-align:right"><div class="idx-value num">3.38</div><div class="idx-chg muted">近 1 年修复</div></div>
+        </div>
+        <div class="pct-wrap">
+          <div class="pct-label"><span>5 年分位 <b>35%</b></span><span>近 1 年 82%</span></div>
+          <div class="pct-track"><i style="left:35.4%"></i></div>
+        </div>
+        <div class="spark" data-key="copperGold" data-mode="y1" data-color="real"></div>
+        <div class="xs muted" style="margin-top:4px">2016-12 起 · 连续合约</div>
+      </div>
+          
+      <div class="card">
+        <div class="row-line">
+          <div><div class="idx-name">粮食篮子</div><div class="idx-sub">大豆 / 玉米 / 小麦等权</div></div>
+          <div style="text-align:right"><div class="idx-value num">132.5</div><div class="idx-chg muted">同比 +7.5%</div></div>
+        </div>
+        <div class="pct-wrap">
+          <div class="pct-label"><span>5 年分位 <b>46%</b></span><span>同比 +7.5%</span></div>
+          <div class="pct-track"><i style="left:45.5%"></i></div>
+        </div>
+        <div class="spark" data-key="food" data-mode="y1" data-color="real"></div>
+        <div class="xs muted" style="margin-top:4px">官方月度食品指数 138.7（10 年 89 分位）作交叉验证</div>
+      </div>
+          
+      <div class="card">
+        <div class="row-line">
+          <div><div class="idx-name">算力哈希</div><div class="idx-sub">BTC 全网 · blockchain.info</div></div>
+          <div style="text-align:right"><div class="idx-value num">1,053<small style="font-size:12px">EH/s</small></div><div class="idx-chg muted">同比 +11.7%</div></div>
+        </div>
+        <div class="pct-wrap">
+          <div class="pct-label"><span>同比增速 5 年分位 <b>14%</b></span><span>同比 +11.7%</span></div>
+          <div class="pct-track"><i style="left:13.5%"></i></div>
+        </div>
+        <div class="spark" data-key="hash" data-mode="y1" data-color="real"></div>
+        <div class="xs muted" style="margin-top:4px">水平近 5 年高位，但同比增速处于 5 年 14 分位：扩张在放缓</div>
+      </div>
+
+          <div class="section"><span class="st"><i style="background:var(--sent)"></i>人心与情绪</span><span class="ss">越高 = 越恐慌</span></div>
+          <div class="card" style="padding:8px 14px">
+            <div class="rows">
+              <div class="r"><span class="nm">VIX</span><span class="bar"><i style="width:63.5%;background:var(--sent)"></i></span><span class="vv num">18.38</span><span class="pp">64%</span></div>
+              <div class="r"><span class="nm">VXN</span><span class="bar"><i style="width:68.2%;background:var(--sent)"></i></span><span class="vv num">26.46</span><span class="pp">68%</span></div>
+              <div class="r"><span class="nm">VVIX</span><span class="bar"><i style="width:11.3%;background:var(--sent)"></i></span><span class="vv num">86.95</span><span class="pp">11%</span></div>
+              <div class="r"><span class="nm">GVZ</span><span class="bar"><i style="width:69.8%;background:var(--sent)"></i></span><span class="vv num">28.26</span><span class="pp">70%</span></div>
+              <div class="r"><span class="nm">OVX</span><span class="bar"><i style="width:15.2%;background:var(--sent)"></i></span><span class="vv num">42.87</span><span class="pp">15%</span></div>
+              <div class="r"><span class="nm">VIX/VIX3M</span><span class="bar"><i style="width:69.0%;background:var(--sent)"></i></span><span class="vv num">0.91</span><span class="pp">69%</span></div>
+              <div class="r"><span class="nm">加密 F&amp;G</span><span class="bar"><i style="width:13%;background:var(--extreme)"></i></span><span class="vv num">13</span><span class="pp">极度恐慌</span></div>
+            </div>
+          </div>
+
+          <div class="section"><span class="st"><i style="background:var(--trend)"></i>结构与趋势</span><span class="ss">相对 200 日均线</span></div>
+          <div class="card" style="padding:8px 14px">
+            <div class="rows">
+              <div class="r"><span class="nm">标普 500</span><span class="bar"><i style="width:10%;background:var(--trend)"></i></span><span class="vv num">+0.5%</span><span class="pp">位置 10</span></div>
+              <div class="r"><span class="nm">比特币</span><span class="bar"><i style="width:35%;background:var(--trend)"></i></span><span class="vv num">−16.9%</span><span class="pp">位置 35</span></div>
+              <div class="r"><span class="nm">算力哈希</span><span class="bar"><i style="width:87%;background:var(--trend)"></i></span><span class="vv num">+10.6%</span><span class="pp">位置 87</span></div>
+            </div>
+          </div>
+
+          <div class="src">数据：FRED（日/周）· CBOE（日）· 新浪国际期货（日，2016-12 起）· blockchain.info（日）· 缓存本地，4 小时新鲜度</div>
+        </div>
+        <div class="scrollhint"></div>
+      </div>
+    </div>
+  </div>
+  <div class="frame">
+    <p class="cap">③ 详情 A · 利差型 <span>（零轴 + 倒挂阴影）</span></p>
+    <div class="phone h3">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><div class="ic">‹</div><div class="title">期限利差</div><div class="ic">⟳</div></div>
+        <div class="body">
+          <div class="card">
+            <div class="row-line">
+              <div><div class="idx-name">10Y − 2Y 期限利差</div><div class="idx-sub">美债 · FRED · 1976 年起</div></div>
+              <span class="pill hot">接近一年最平</span>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:10px;margin-top:10px">
+              <div class="idx-value num" style="font-size:36px">0.21<span style="font-size:15px">%</span></div>
+              <div class="xs muted" style="padding-bottom:5px">5 年 53 分位 · 近 1 年 1 分位</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>当前处于历史什么位置？</span><span class="pill hot">曲线偏平</span></div>
+            <div class="pct-wrap"><div class="pct-label"><span>近 1 年</span><span><b>1%</b> 分位</span></div><div class="pct-track inv"><i style="left:1%"></i></div></div>
+            <div class="pct-wrap"><div class="pct-label"><span>近 5 年</span><span><b>53%</b> 分位</span></div><div class="pct-track inv"><i style="left:53%"></i></div></div>
+            <div class="pct-note xs muted" style="margin-top:8px">近 5 年有 <b style="color:var(--ink)">541 天</b>处于倒挂（负值）。倒挂历史上常领先衰退 6–18 个月，但不是精确择时信号。</div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>历史走势</span><span class="link">5 年</span></div>
+            <div class="chips"><span class="chip">1Y</span><span class="chip on">5Y</span><span class="chip">全部</span></div>
+            <div class="chart-box"><canvas class="chart" data-key="t10" data-mode="y5" data-zero="1" data-neg="1" data-color="--env"></canvas></div>
+            <div class="xs muted" style="margin-top:4px">红色区域 = 倒挂（利差为负）· 点击 / 拖动可查看具体日期数值</div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>5 年统计</span><span class="xs muted">1,256 个交易日</span></div>
+            <div class="metric-grid">
+              <div class="metric"><div class="k">区间最高</div><div class="v num">+0.89%</div></div>
+              <div class="metric"><div class="k">区间最低</div><div class="v num">−1.08%</div></div>
+              <div class="metric"><div class="k">区间均值</div><div class="v num">+0.03%</div></div>
+              <div class="metric"><div class="k">倒挂天数</div><div class="v num">541</div></div>
+            </div>
+          </div>
+          <div class="note-card"><b>如何解读</b><br>利差下降 = 长端相对短端走低，通常代表增长预期转弱或降息预期升温；负值（倒挂）是经典的衰退前兆。但本轮倒挂后并未立即衰退，建议与「高收益债利差」一起看：曲线平 + 信用阔 = 环境偏紧。</div>
+          <div class="src">数据来源：FRED T10Y2Y（日频，延迟 1–2 天）</div>
+        </div>
+        <div class="scrollhint"></div>
+      </div>
+    </div>
+  </div>
+  <div class="frame">
+    <p class="cap">④ 详情 B · 比值型 <span>（铜金比 + 可叠加铜/金双轴）</span></p>
+    <div class="phone h3">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><div class="ic">‹</div><div class="title">铜金比</div><div class="ic">⟳</div></div>
+        <div class="body">
+          <div class="card">
+            <div class="row-line">
+              <div><div class="idx-name">铜金比</div><div class="idx-sub">伦铜 ÷ 纽约金 · 日线 · 2016-12 起</div></div>
+              <span class="pill real">需求中性偏弱</span>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:10px;margin-top:10px">
+              <div class="idx-value num" style="font-size:36px">3.38</div>
+              <div class="xs muted" style="padding-bottom:5px">5 年 35 分位 · 近 1 年 83 分位</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>历史走势</span><span class="link">5 年</span></div>
+            <div class="chips"><span class="chip">1Y</span><span class="chip on">5Y</span><span class="chip">全部</span></div>
+            <div class="chart-box"><canvas class="chart" data-key="copperGold" data-mode="y5" data-color="--real"></canvas></div>
+            <div class="switch-row"><span>叠加 伦铜 / 纽约金（双轴）</span><span class="sw"><i></i></span></div>
+            <div class="xs muted" style="margin-top:4px">开启后右轴显示铜价，左轴显示金价，用于看「比值变化是铜带动还是金带动」</div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>5 年统计</span><span class="xs muted">1,256 个交易日</span></div>
+            <div class="metric-grid">
+              <div class="metric"><div class="k">区间最高</div><div class="v num">5.57</div></div>
+              <div class="metric"><div class="k">区间最低</div><div class="v num">2.41</div></div>
+              <div class="metric"><div class="k">区间均值</div><div class="v num">3.84</div></div>
+              <div class="metric"><div class="k">当前位置</div><div class="v num">3.38</div></div>
+            </div>
+          </div>
+          <div class="note-card"><b>如何解读</b><br>铜代表实体需求（电网、地产、制造），金代表避险。比值上行 = 世界在「干活」、风险偏好回升；下行 = 钱在躲。2021 年见顶后一路回落，近 1 年有所修复，但仍低于 5 年均值。</div>
+          <div class="src">数据来源：新浪国际期货日 K（连续合约，2016-12 起）· 换月有跳空，不适合精确收益计算</div>
+        </div>
+        <div class="scrollhint"></div>
+      </div>
+    </div>
+  </div>
+  <div class="frame">
+    <p class="cap">⑤ 详情 C · 篮子型 <span>（三品种分项 + 官方月度交叉验证）</span></p>
+    <div class="phone h3">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><div class="ic">‹</div><div class="title">粮食篮子</div><div class="ic">⟳</div></div>
+        <div class="body">
+          <div class="card">
+            <div class="row-line">
+              <div><div class="idx-name">粮食篮子</div><div class="idx-sub">大豆 / 玉米 / 小麦等权 · 基期 2016-12 = 100</div></div>
+              <span class="pill warm">通胀压力回升</span>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:10px;margin-top:10px">
+              <div class="idx-value num" style="font-size:36px">132.5</div>
+              <div class="xs muted" style="padding-bottom:5px">同比 +7.5% · 5 年 46 分位</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>历史走势</span><span class="link">5 年</span></div>
+            <div class="chips"><span class="chip">1Y</span><span class="chip on">5Y</span><span class="chip">全部</span></div>
+            <div class="chart-box"><canvas class="chart" data-key="food" data-mode="y5" data-base="100" data-color="--real"></canvas></div>
+            <div class="xs muted" style="margin-top:4px">虚线 = 基期 100 · 篮子按三品种日收益等权合成</div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>分项（近 1 年）</span><span class="xs muted">归一化 100</span></div>
+            <div class="mini-grid">
+              <div class="mini"><div class="k">大豆</div><div class="v num" id="vS">—</div><div class="spark sm" data-key="foodComps.S" data-color="real"></div></div>
+              <div class="mini"><div class="k">玉米</div><div class="v num" id="vC">—</div><div class="spark sm" data-key="foodComps.C" data-color="real"></div></div>
+              <div class="mini"><div class="k">小麦</div><div class="v num" id="vW">—</div><div class="spark sm" data-key="foodComps.W" data-color="real"></div></div>
+            </div>
+            <div class="xs muted" style="margin-top:7px">官方口径交叉验证：IMF/世行月度食品指数 <b style="color:var(--ink)">138.7</b>（2026-10，10 年 89 分位）。口径不同，日线篮子更适合看趋势。</div>
+          </div>
+
+          <div class="note-card"><b>如何解读</b><br>粮食上涨通常意味着通胀压力、以及新兴市场的输入型压力；下跌则代表供给宽松或需求走弱。等权篮子对单一品种的天气冲击有一定平滑作用，但仍会被美豆/美玉米的供给周期主导。</div>
+          <div class="src">数据来源：新浪国际期货日 K（美豆 / 美玉米 / 美小麦，2016-12 起）· FRED PFOODINDEXM（月度）</div>
+        </div>
+        <div class="scrollhint"></div>
+      </div>
+    </div>
+  </div>
+  <div class="frame">
+    <p class="cap">⑥ 详情 D · 趋势型 <span>（200 日均线偏离，零轴；不做综合分）</span></p>
+    <div class="phone h3">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+        <div class="appbar"><div class="ic">‹</div><div class="title">趋势 · 200 日线</div><div class="ic">⟳</div></div>
+        <div class="body">
+          <div class="card">
+            <div class="row-line">
+              <div><div class="idx-name">标普 500 距 200 日线</div><div class="idx-sub">本地派生 · 不产生新网络请求</div></div>
+              <span class="pill neutral">贴近均线</span>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:10px;margin-top:10px">
+              <div class="idx-value num" style="font-size:36px">+0.5<span style="font-size:15px">%</span></div>
+              <div class="xs muted" style="padding-bottom:5px">位置 10 分位 · 近 1 年</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>历史走势</span><span class="link">5 年</span></div>
+            <div class="chips"><span class="chip">1Y</span><span class="chip on">5Y</span><span class="chip">全部</span></div>
+            <div class="chart-box"><canvas class="chart" data-key="spxDev" data-mode="y5" data-zero="1" data-neg="1" data-color="--trend"></canvas></div>
+            <div class="xs muted" style="margin-top:4px">0 以上 = 在 200 日线上方 · 0 以下 = 跌破</div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>三个标的的位置</span><span class="xs muted">200 日线偏离</span></div>
+            <div class="rows">
+              <div class="r"><span class="nm">标普 500</span><span class="bar"><i style="width:10%;background:var(--trend)"></i></span><span class="vv num">+0.5%</span><span class="pp">位置 10</span></div>
+              <div class="r"><span class="nm">比特币</span><span class="bar"><i style="width:35%;background:var(--trend)"></i></span><span class="vv num">−16.9%</span><span class="pp">位置 35</span></div>
+              <div class="r"><span class="nm">算力哈希</span><span class="bar"><i style="width:87%;background:var(--trend)"></i></span><span class="vv num">+10.6%</span><span class="pp">位置 87</span></div>
+            </div>
+            <div class="xs muted" style="margin-top:7px">2/3 在 200 日线上方 → 趋势层标记为「分化」，不合成 0–100 分。</div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><span>5 年统计（标普偏离）</span><span class="xs muted">1,256 个交易日</span></div>
+            <div class="metric-grid">
+              <div class="metric"><div class="k">区间最高</div><div class="v num">+11.2%</div></div>
+              <div class="metric"><div class="k">区间最低</div><div class="v num">−6.0%</div></div>
+              <div class="metric"><div class="k">区间均值</div><div class="v num">+6.4%</div></div>
+              <div class="metric"><div class="k">当前位置</div><div class="v num">+0.5%</div></div>
+            </div>
+          </div>
+          <div class="note-card"><b>为什么这一层不做综合分</b><br>「偏离度的百分位」不等于「趋势强弱」：贴近均线可能意味着健康回踩，也可能意味着动能耗尽。所以这里只展示每个标的相对 200 日线的位置和方向，让综合判断留给你。</div>
+          <div class="src">数据来源：腾讯美股日 K（标普）· FRED CBBTCUSD（比特币）· blockchain.info（哈希）· 全部本地计算</div>
+        </div>
+        <div class="scrollhint"></div>
+      </div>
+    </div>
+  </div></div>
+
+<div class="notes">
+  <div class="note-block">
+    <h3>四层怎么算</h3>
+    <ul>
+      <li><b>环境 64 偏紧</b>：高收益债利差 5 年分位 92 +（100 − 期限利差分位 53）+ NFCI 分位 54，等权。</li>
+      <li><b>实体 32 偏冷</b>：铜金比 5 年分位 35 + 粮食 5 年分位 46 + 算力同比分位 14，等权。</li>
+      <li><b>情绪 52 中性</b>：沿用现有五个波动率指数 + 加密 F&amp;G，等权。</li>
+      <li><b>趋势 分化</b>：不合成分数，显示 2/3 标的在 200 日线上方。</li>
+      <li>宏观三层统一用 <b>5 年分位</b>（1 年窗口太窄，容易极端）；情绪层沿用 1 年，与现有恐慌页一致。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>指标清单（新增 10 个）</h3>
+    <table>
+      <tr><th>指标</th><th>层</th><th>频率</th><th>起点</th></tr>
+      <tr><td>10Y−2Y 利差</td><td>环境</td><td>日</td><td>1976</td></tr>
+      <tr><td>高收益债利差</td><td>环境</td><td>日</td><td>1996</td></tr>
+      <tr><td>NFCI 金融条件</td><td>环境</td><td>周</td><td>1971</td></tr>
+      <tr><td>铜金比</td><td>实体</td><td>日</td><td>2016-12</td></tr>
+      <tr><td>粮食篮子</td><td>实体</td><td>日</td><td>2016-12</td></tr>
+      <tr><td>BTC 哈希率</td><td>实体</td><td>日</td><td>2009</td></tr>
+      <tr><td>VIX/VIX3M</td><td>情绪</td><td>日</td><td>2009</td></tr>
+      <tr><td>SPX 200DMA 偏离</td><td>趋势</td><td>日</td><td>本地</td></tr>
+      <tr><td>BTC 200DMA 偏离</td><td>趋势</td><td>日</td><td>本地</td></tr>
+      <tr><td>哈希 200DMA 偏离</td><td>趋势</td><td>日</td><td>本地</td></tr>
+    </table>
+  </div>
+
+  <div class="note-block">
+    <h3>数据与架构</h3>
+    <ul>
+      <li><b>复用现有表</b>：<code>market_series_points</code> 加新 seriesCode 即可，<b>不需要数据库迁移</b>（仍为 v14）。</li>
+      <li>FRED / CBOE 抓取已经是通用的，新增序列基本只加枚举 + 文案。</li>
+      <li>真正要新写：新浪国际期货解析器（JSONP，5 个品种）、blockchain.info 解析器、3 个派生计算。</li>
+      <li>首次下载约 0.4 MB（Sina 5 文件约 200 KB、哈希 80 KB、FRED 日/周序列增量）。</li>
+      <li>沿用 4 小时新鲜度 + 条件/增量请求；进页面才更新，不做后台轮询。</li>
+      <li>公开行情缓存，不进备份；断网可看上次结果。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>为什么不收海运</h3>
+    <ul>
+      <li>BDI 波罗的海干散货指数：无免费 API（东财也拿不到）。</li>
+      <li>SCFI 上海出口集装箱运价：上航所页面由 JS 渲染，HTML 里没有数字，爬取随时会坏。</li>
+      <li>BDRY 是运费期货 ETF，有展期损耗，只能读趋势、不能读「运价高位/低位」，容易误导。</li>
+      <li>结论：<b>这一批不做</b>。若以后有稳定付费源或代理，再单独评估。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>局限（必须标注在 UI 上）</h3>
+    <ul>
+      <li>新浪国际期货历史<b>只到 2016-12</b>，「全部」区间的分位实际是 10 年。</li>
+      <li>连续合约<b>换月有跳空</b>，不适合做精确收益，只适合看趋势/分位。</li>
+      <li>哈希率长期单边上涨，<b>看同比增速和 200 日线，不看绝对分位</b>。</li>
+      <li>FRED 有 1–2 天延迟；NFCI 为周频，卡片上会标「周频」。</li>
+      <li>这些指标<b>描述环境，不预测市场</b>；不构成投资建议。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>待你确认</h3>
+    <ul>
+      <li>入口卡：<b>替换</b>原「恐慌指数」卡，还是两张卡<b>并列</b>？（推荐替换，避免总览过长）</li>
+      <li>趋势层：接受「不合成 0–100 分、只显示位置」吗？</li>
+      <li>粮食篮子：三品种<b>等权</b>（简单透明）还是波动率倒数加权（更稳但难解释）？</li>
+      <li>宏观默认窗口：<b>5 年</b>（推荐，1 年太窄）还是 1 年？</li>
+    </ul>
+  </div>
+</div>
+<script>
+const DATA = {"t10": {"y1": [0.55, 0.57, 0.58, 0.6, 0.59, 0.67, 0.67, 0.66, 0.68, 0.7, 0.68, 0.69, 0.72, 0.71, 0.68, 0.64, 0.65, 0.61, 0.7, 0.66, 0.64, 0.71, 0.71, 0.72, 0.71, 0.74, 0.74, 0.66, 0.64, 0.62, 0.61, 0.6, 0.6, 0.59, 0.58, 0.55, 0.59, 0.58, 0.51, 0.55, 0.52, 0.46, 0.51, 0.49, 0.46, 0.53, 0.52, 0.51, 0.52, 0.5, 0.5, 0.5, 0.54, 0.54, 0.51, 0.51, 0.57, 0.5, 0.51, 0.5, 0.49, 0.48, 0.46, 0.47, 0.54, 0.54, 0.49, 0.49, 0.46, 0.42, 0.41, 0.42, 0.41, 0.42, 0.39, 0.4, 0.29, 0.27, 0.3, 0.31, 0.28, 0.31, 0.35, 0.35, 0.35, 0.36, 0.42, 0.37, 0.37, 0.34, 0.34, 0.35, 0.45, 0.45, 0.45, 0.46, 0.47, 0.48, 0.51, 0.52, 0.5, 0.5, 0.47, 0.47, 0.41, 0.4, 0.43, 0.41, 0.39, 0.32, 0.27, 0.27, 0.2, 0.26, 0.36, 0.37, 0.41, 0.45, 0.48, 0.47, 0.42, 0.37, 0.35, 0.33, 0.31, 0.32, 0.38, 0.37, 0.32, 0.32, 0.35, 0.25, 0.24, 0.29, 0.27, 0.29, 0.28, 0.24, 0.19, 0.21], "y5": [0.87, 0.76, 0.79, 0.88, 0.79, 0.63, 0.61, 0.45, 0.33, 0.3, 0.18, 0.03, 0.39, 0.22, 0.37, 0.18, 0.27, 0.04, 0.09, -0.02, -0.22, -0.22, -0.45, -0.29, -0.25, -0.33, -0.51, -0.39, -0.42, -0.39, -0.49, -0.71, -0.77, -0.74, -0.48, -0.66, -0.66, -0.7, -0.8, -0.78, -1.03, -0.42, -0.51, -0.59, -0.6, -0.55, -0.5, -0.56, -0.77, -0.9, -1.0, -0.89, -0.95, -0.87, -0.73, -0.76, -0.67, -0.69, -0.49, -0.3, -0.16, -0.19, -0.43, -0.47, -0.39, -0.53, -0.41, -0.34, -0.26, -0.33, -0.33, -0.41, -0.41, -0.39, -0.39, -0.42, -0.35, -0.29, -0.36, -0.47, -0.43, -0.47, -0.35, -0.3, -0.15, -0.08, -0.11, -0.09, -0.02, 0.06, 0.2, 0.07, 0.17, 0.16, 0.17, 0.06, 0.05, 0.15, 0.33, 0.39, 0.36, 0.31, 0.21, 0.22, 0.34, 0.31, 0.29, 0.54, 0.55, 0.52, 0.45, 0.51, 0.46, 0.5, 0.47, 0.55, 0.49, 0.53, 0.57, 0.6, 0.5, 0.57, 0.57, 0.55, 0.54, 0.54, 0.54, 0.55, 0.59, 0.73, 0.71, 0.61, 0.7, 0.74, 0.6, 0.55, 0.55, 0.49, 0.5, 0.54, 0.52, 0.48, 0.54, 0.42, 0.4, 0.3, 0.36, 0.37, 0.45, 0.46, 0.46, 0.41, 0.33, 0.26, 0.47, 0.35, 0.29, 0.35, 0.28, 0.21], "dates": ["2025-12-01", "2026-06-02", "2026-12-02"], "dates5": ["2021-12-01", "2024-05-31", "2026-12-02"]}, "hy": {"y1": [2.92, 2.92, 2.88, 2.89, 2.91, 2.88, 2.91, 2.99, 2.9, 2.83, 2.86, 2.84, 2.83, 2.79, 2.79, 2.74, 2.75, 2.71, 2.65, 2.69, 2.68, 2.71, 2.77, 2.88, 2.81, 2.86, 2.87, 2.86, 2.92, 2.94, 2.86, 2.86, 2.97, 2.94, 3.1, 3.03, 2.97, 3.13, 3.06, 3.17, 3.27, 3.2, 3.27, 3.19, 3.17, 3.42, 3.28, 3.17, 3.05, 2.94, 2.94, 2.95, 2.85, 2.83, 2.85, 2.86, 2.84, 2.82, 2.77, 2.77, 2.79, 2.81, 2.82, 2.76, 2.83, 2.8, 2.74, 2.72, 2.72, 2.74, 2.72, 2.75, 2.76, 2.78, 2.78, 2.66, 2.63, 2.66, 2.71, 2.76, 2.83, 2.75, 2.75, 2.72, 2.7, 2.69, 2.72, 2.71, 2.69, 2.69, 2.77, 2.81, 2.87, 2.85, 2.73, 2.71, 2.7, 2.71, 2.71, 2.7, 2.73, 2.7, 2.7, 2.63, 2.63, 2.66, 2.68, 2.68, 2.71, 2.65, 2.76, 2.7, 2.66, 2.73, 2.93, 3.08, 3.12, 3.1, 3.03, 3.15, 3.11, 3.25, 3.31, 3.33, 3.4, 3.3, 3.18, 3.26, 3.43, 3.32, 3.42, 3.3, 3.2, 3.34, 3.47, 3.52, 3.63, 3.77, 3.68, 3.51], "y5": [3.8, 3.79, 3.51, 3.37, 3.54, 3.59, 3.58, 3.51, 3.41, 3.5, 3.35, 3.34, 3.23, 3.26, 3.26, 3.13, 3.11, 3.12, 3.15, 3.28, 3.29, 3.12, 3.08, 3.12, 3.09, 3.11, 3.2, 3.15, 3.29, 3.21, 3.18, 3.25, 3.18, 3.09, 3.08, 3.35, 3.48, 3.46, 3.27, 3.19, 3.31, 3.46, 3.25, 3.21, 3.07, 2.99, 2.93, 2.92, 2.85, 2.86, 2.61, 2.72, 2.64, 2.74, 2.67, 2.68, 2.86, 2.94, 2.79, 2.8, 2.61, 2.66, 2.71, 2.66, 2.62, 2.84, 2.94, 3.16, 3.18, 3.05, 3.55, 4.61, 4.14, 3.99, 3.74, 3.66, 3.09, 3.2, 3.24, 3.27, 3.09, 3.18, 3.13, 3.02, 2.8, 2.97, 2.93, 2.84, 3.13, 2.94, 2.88, 2.88, 2.82, 2.84, 2.84, 2.79, 2.7, 2.81, 2.84, 2.95, 3.01, 2.76, 3.05, 3.02, 3.17, 3.0, 2.92, 2.89, 2.98, 2.88, 2.84, 2.79, 2.76, 2.69, 2.72, 2.85, 2.86, 2.94, 2.97, 3.03, 3.19, 3.27, 3.19, 3.42, 3.13, 2.94, 2.83, 2.86, 2.77, 2.81, 2.8, 2.74, 2.72, 2.74, 2.78, 2.66, 2.78, 2.75, 2.7, 2.71, 2.68, 2.87, 2.75, 2.71, 2.73, 2.67, 2.66, 2.71, 2.7, 2.73, 3.12, 3.09, 3.16, 3.33, 3.18, 3.4, 3.3, 3.43, 3.72, 3.51], "dates": ["2025-11-30", "2026-06-01", "2026-12-01"], "dates5": ["2023-12-04", "2025-06-04", "2026-12-01"]}, "nfci": {"y1": [-0.509, -0.512, -0.517, -0.525, -0.537, -0.548, -0.559, -0.566, -0.568, -0.564, -0.556, -0.543, -0.526, -0.507, -0.489, -0.473, -0.464, -0.46, -0.465, -0.474, -0.486, -0.496, -0.503, -0.508, -0.509, -0.508, -0.506, -0.505, -0.504, -0.505, -0.509, -0.514, -0.52, -0.526, -0.532, -0.537, -0.542, -0.545, -0.545, -0.543, -0.537, -0.529, -0.519, -0.508, -0.496, -0.486, -0.476, -0.466, -0.456, -0.446, -0.434, -0.42, -0.407], "y5": [-0.551, -0.539, -0.541, -0.556, -0.562, -0.555, -0.522, -0.497, -0.439, -0.391, -0.379, -0.37, -0.361, -0.351, -0.319, -0.281, -0.259, -0.211, -0.172, -0.166, -0.182, -0.201, -0.232, -0.237, -0.224, -0.178, -0.126, -0.107, -0.1, -0.125, -0.142, -0.171, -0.185, -0.188, -0.206, -0.223, -0.269, -0.306, -0.313, -0.295, -0.239, -0.206, -0.156, -0.154, -0.164, -0.189, -0.205, -0.21, -0.214, -0.215, -0.221, -0.235, -0.248, -0.279, -0.312, -0.325, -0.339, -0.333, -0.324, -0.301, -0.292, -0.286, -0.298, -0.309, -0.33, -0.348, -0.357, -0.374, -0.389, -0.395, -0.409, -0.425, -0.431, -0.437, -0.436, -0.427, -0.417, -0.415, -0.415, -0.414, -0.41, -0.397, -0.382, -0.376, -0.366, -0.361, -0.362, -0.381, -0.392, -0.414, -0.429, -0.433, -0.442, -0.453, -0.461, -0.473, -0.479, -0.48, -0.485, -0.496, -0.502, -0.509, -0.508, -0.494, -0.464, -0.445, -0.41, -0.385, -0.385, -0.405, -0.439, -0.454, -0.476, -0.484, -0.497, -0.509, -0.514, -0.521, -0.525, -0.526, -0.527, -0.526, -0.525, -0.523, -0.517, -0.513, -0.508, -0.507, -0.512, -0.525, -0.537, -0.559, -0.568, -0.564, -0.543, -0.507, -0.489, -0.464, -0.465, -0.474, -0.496, -0.503, -0.509, -0.506, -0.505, -0.505, -0.514, -0.52, -0.532, -0.542, -0.545, -0.543, -0.529, -0.519, -0.496, -0.486, -0.466, -0.446, -0.434, -0.407], "dates": ["2025-11-28", "2026-05-29", "2026-11-27"], "dates5": ["2021-11-26", "2024-05-31", "2026-11-27"]}, "copperGold": {"y1": [2.6268, 2.6974, 2.7628, 2.7074, 2.7461, 2.6962, 2.6861, 2.7172, 2.6695, 2.6871, 2.9092, 2.8676, 2.9415, 2.8303, 2.857, 2.8616, 2.8448, 2.776, 2.6388, 2.6146, 2.4959, 2.4074, 2.6579, 2.6986, 2.6786, 2.5943, 2.5901, 2.6016, 2.5584, 2.5708, 2.5341, 2.557, 2.574, 2.5105, 2.5419, 2.5246, 2.4762, 2.5169, 2.5464, 2.5776, 2.5588, 2.6147, 2.6844, 2.7497, 2.6848, 2.6342, 2.6252, 2.6778, 2.6945, 2.7317, 2.7571, 2.75, 2.7761, 2.8258, 2.8155, 2.8502, 2.805, 2.8669, 2.8367, 2.9302, 2.9987, 3.0018, 2.9724, 3.0004, 2.9937, 3.0111, 2.9776, 3.0734, 3.0889, 3.1042, 3.1608, 3.2059, 3.1857, 3.1723, 3.2297, 3.2475, 3.2433, 3.2461, 3.3264, 3.2959, 3.1904, 3.2391, 3.2624, 3.3621, 3.3491, 3.4032, 3.3981, 3.3366, 3.3564, 3.337, 3.2987, 3.3686, 3.3955, 3.2784, 3.1737, 3.1561, 3.207, 3.1589, 3.0665, 3.0422, 3.0182, 3.0724, 3.171, 3.2106, 3.21, 3.3455, 3.2522, 3.2313, 3.2573, 3.3018, 3.3473, 3.3786, 3.3853, 3.4879, 3.4381, 3.4149, 3.4366, 3.4375, 3.4838, 3.4787, 3.4129, 3.4546, 3.453, 3.5628, 3.55, 3.5505, 3.6375, 3.5619, 3.3579, 3.347, 3.4535, 3.5048, 3.4225, 3.3855, 3.4308, 3.3168, 3.2955, 3.3303, 3.3732, 3.3823], "y5": [5.3476, 5.2984, 5.3589, 5.3365, 5.4087, 5.4496, 5.2598, 5.1698, 5.1489, 5.2769, 5.3789, 5.2994, 5.2114, 5.0341, 5.1481, 5.1096, 5.0291, 4.7717, 4.4071, 4.1593, 4.3966, 4.4007, 4.4561, 4.5226, 4.5644, 4.6154, 4.4899, 4.4819, 4.578, 4.6351, 4.7051, 4.5527, 4.7198, 4.6087, 4.5085, 4.805, 4.7935, 4.7333, 4.9044, 4.8972, 4.8117, 4.5233, 4.5268, 4.4803, 4.2656, 4.1626, 4.1259, 4.1981, 4.3569, 4.3386, 4.3181, 4.2683, 4.3413, 4.3151, 4.3079, 4.3194, 4.3324, 4.2148, 4.3129, 4.1306, 4.0044, 4.1491, 4.1887, 4.0888, 4.1767, 4.1804, 4.0997, 4.1219, 4.1803, 4.013, 4.1905, 4.0744, 3.9969, 4.0831, 3.9781, 4.0174, 4.3294, 4.242, 4.364, 4.2292, 4.1585, 4.154, 4.1793, 3.8283, 3.6771, 3.5742, 3.6271, 3.5602, 3.5589, 3.662, 3.7244, 3.565, 3.4673, 3.5665, 3.4592, 3.3702, 3.3315, 3.3974, 3.372, 3.3507, 3.2436, 3.2188, 3.2337, 3.2035, 3.2473, 3.3041, 2.8423, 2.7363, 2.7629, 2.9542, 2.8393, 2.874, 2.8382, 3.0027, 2.906, 2.8933, 2.8742, 2.8942, 2.8696, 2.7458, 2.7378, 2.7179, 2.6754, 2.4842, 2.8134, 2.6374, 2.6213, 2.6268, 2.6679, 2.6871, 2.8303, 2.6817, 2.6579, 2.5901, 2.4573, 2.5246, 2.5776, 2.7497, 2.6504, 2.7761, 2.8112, 3.0018, 3.0111, 3.1004, 3.2297, 3.3264, 3.2652, 3.3366, 3.3676, 3.207, 3.0182, 3.2539, 3.3066, 3.4879, 3.4375, 3.489, 3.6375, 3.4535, 3.4019, 3.3823], "dates": ["2025-12-02", "2026-06-08", "2026-12-03"], "dates5": ["2021-12-02", "2024-06-10", "2026-12-03"]}, "food": {"y1": [124.3478, 123.6925, 122.2734, 122.2314, 122.6588, 120.739, 119.476, 119.3771, 120.1922, 121.4841, 120.0806, 118.8041, 118.5385, 119.3701, 120.4387, 118.5027, 117.9103, 117.9807, 118.4247, 119.312, 119.9239, 121.3364, 121.8521, 119.995, 121.3998, 122.5346, 122.793, 123.9326, 124.8737, 124.7653, 127.4007, 126.8619, 127.2719, 129.1264, 128.3166, 129.9438, 133.691, 134.6994, 136.5744, 133.2903, 134.5013, 135.3131, 133.6349, 134.3573, 134.787, 135.6754, 134.4676, 133.9281, 133.8003, 135.3654, 135.2009, 135.5263, 135.9584, 136.8023, 139.8944, 139.7735, 140.5434, 141.1462, 138.5607, 141.6407, 143.8989, 140.8079, 142.1783, 141.0095, 140.4896, 139.4204, 139.1684, 137.5384, 134.9404, 131.968, 132.7677, 133.8411, 132.5084, 134.2033, 134.2496, 133.3519, 132.4937, 133.4934, 132.4194, 133.0034, 136.4475, 136.1673, 137.9524, 138.3093, 140.8004, 141.479, 142.8837, 144.0643, 140.4824, 140.8638, 139.5225, 140.1627, 139.0748, 138.8515, 139.4656, 140.7863, 142.0252, 142.5626, 144.7985, 145.2633, 146.8797, 150.1555, 152.3854, 154.5035, 153.5852, 152.6583, 152.7811, 151.1596, 152.1465, 151.4623, 152.4983, 150.4171, 150.1153, 147.5966, 146.4746, 146.0608, 147.6777, 145.2925, 144.5738, 144.9618, 140.8759, 138.71, 134.0371, 133.5962, 132.0146, 129.9185, 129.7548, 128.1062, 128.2092, 126.8936, 128.6749, 128.3809, 129.8879, 131.0558, 128.72, 129.0324, 129.6877, 131.3097, 131.4729, 132.5103], "y5": [156.6621, 156.5331, 164.4201, 160.1211, 164.2005, 169.0277, 174.3384, 183.2482, 212.246, 203.6571, 204.4251, 202.5978, 215.6877, 211.5661, 209.9371, 218.1068, 203.5328, 208.1526, 180.427, 170.203, 158.1869, 165.1057, 169.1535, 171.3043, 171.0353, 175.7765, 175.1499, 175.4471, 172.5298, 177.9195, 171.9891, 172.208, 166.7781, 168.0333, 172.2181, 167.7968, 170.6863, 172.6073, 175.7907, 170.6061, 163.8149, 163.2971, 164.3211, 162.7075, 157.8346, 151.8432, 153.3688, 145.6131, 150.0596, 153.3452, 143.0085, 138.5447, 159.052, 139.193, 136.152, 140.5561, 138.6966, 133.8087, 134.118, 131.2869, 135.1758, 132.1061, 135.8506, 136.5313, 138.3699, 137.8986, 137.1153, 131.3546, 129.482, 127.5613, 123.8561, 122.9355, 120.9297, 123.6418, 123.6695, 121.6029, 128.238, 131.728, 134.9267, 137.9217, 131.5755, 127.2032, 121.8352, 116.9639, 116.774, 114.5584, 109.9058, 110.7801, 114.8616, 116.459, 119.6748, 118.763, 116.3276, 115.3184, 117.0645, 115.953, 116.8289, 115.7095, 117.3297, 118.8489, 123.7029, 126.2266, 129.2816, 122.5841, 119.9708, 119.9909, 118.8744, 124.9588, 122.3742, 118.4754, 117.0057, 118.0203, 117.6856, 121.426, 118.8971, 114.0197, 114.7661, 117.8366, 120.1938, 120.8918, 119.3867, 118.9214, 119.3737, 117.0883, 120.7575, 125.6037, 124.5475, 124.5024, 122.2314, 119.3771, 118.8041, 117.4376, 119.9239, 122.9976, 124.7653, 127.8056, 136.5744, 133.2698, 133.9281, 135.5263, 139.7735, 143.8989, 140.4896, 132.9507, 134.2033, 131.5356, 137.9524, 142.8837, 137.958, 140.7863, 144.9627, 153.5852, 152.5348, 147.5966, 145.2925, 138.71, 130.0743, 128.6749, 128.6304, 132.5103], "dates": ["2025-12-02", "2026-06-08", "2026-12-03"], "dates5": ["2021-12-02", "2024-06-03", "2026-12-03"]}, "spxDev": {"y1": [10.2219, 10.6935, 10.8963, 10.4364, 10.9244, 9.8007, 9.2049, 8.6318, 10.1005, 10.487, 10.5714, 9.8023, 8.9914, 10.1441, 9.6562, 10.1702, 9.9097, 9.3744, 6.8448, 7.9574, 8.2714, 8.96, 8.5293, 8.3824, 6.6578, 5.2174, 7.524, 6.9263, 5.0955, 5.5824, 5.1896, 4.6199, 6.0719, 4.8622, 3.7614, 4.4905, 2.3926, 2.8823, 1.0925, 1.3811, 0.136, -0.1898, -0.6609, -0.5871, -4.0089, -1.662, -1.0017, -0.5402, 1.9205, 2.3155, 4.4472, 5.2132, 6.617, 5.5571, 6.0784, 6.9128, 6.2089, 7.2193, 6.9477, 9.225, 9.5584, 9.4215, 9.9758, 9.272, 8.2884, 9.4634, 10.3554, 10.282, 10.9684, 11.2183, 10.665, 7.9032, 5.7418, 7.5196, 9.6834, 7.5812, 8.1797, 6.3872, 6.3103, 7.373, 7.8498, 8.4903, 7.5669, 8.3743, 7.8329, 8.5058, 6.7331, 7.3511, 5.797, 5.7988, 5.9347, 5.9502, 8.1323, 9.7144, 9.44, 9.8934, 9.6696, 10.0476, 8.5919, 8.7529, 8.1549, 8.0617, 8.668, 7.9072, 7.5038, 8.564, 7.3663, 6.0696, 6.3185, 5.2529, 6.3923, 8.0271, 7.0795, 7.4697, 6.3424, 6.0197, 6.8768, 8.0534, 7.1681, 7.6101, 6.2713, 6.5557, 5.7049, 6.493, 4.5584, 5.8054, 6.0426, 3.698, 3.4587, 0.4233, 3.0255, 2.5897, 3.476, 1.0062, -0.312, -5.9629, -2.0431, -2.3082, -0.1645, 0.527], "y5": [4.9734, 7.8356, 8.3425, 6.946, 3.4767, -2.4184, 1.6666, -2.4459, -2.2736, -4.5858, 1.4707, -0.2065, -0.7554, -8.0316, -12.2114, -12.6658, -6.175, -15.7313, -11.4268, -10.9641, -9.1399, -5.2061, -2.8429, -4.3276, -7.6067, -7.4902, -13.6636, -10.7424, -10.3748, -5.1592, -8.2287, -2.8207, 0.6275, -0.348, -4.2829, -2.5265, -1.8397, 3.1005, 3.6926, 1.8296, 1.1667, -0.5109, 2.4321, 4.1621, 4.3708, 3.8222, 3.7606, 3.5065, 7.7714, 10.6748, 9.9244, 11.1884, 11.9337, 10.4029, 9.0057, 5.654, 7.2119, 6.4274, 2.4232, 3.4408, -0.2119, -1.1393, 3.7262, 6.6469, 6.4414, 9.3095, 9.9778, 9.186, 10.289, 11.6343, 11.7118, 12.4467, 13.4305, 12.9318, 13.4323, 11.6776, 8.335, 9.022, 12.2243, 11.4269, 11.6937, 13.5705, 12.3989, 14.1819, 9.2102, 3.484, 9.6038, 10.1017, 6.1876, 8.2798, 10.0941, 9.5887, 10.0198, 6.8976, 10.8268, 10.0662, 11.1055, 6.3965, 5.9445, 4.6715, 8.8036, 7.3779, 7.7979, 4.0981, -2.4061, 0.2655, -6.3477, -6.2021, -3.8579, -2.018, 3.4978, 2.1858, 3.7828, 4.6863, 6.5727, 7.311, 8.106, 7.2631, 8.0308, 8.4033, 10.1262, 10.8242, 11.3545, 10.0998, 12.8634, 9.686, 7.5158, 10.8743, 10.9244, 10.1005, 9.5771, 9.3744, 8.8059, 7.524, 5.8175, 4.4905, 0.4259, -0.5871, -0.5123, 6.617, 6.2089, 9.6792, 9.4634, 10.3094, 9.6834, 6.3103, 7.5669, 6.4694, 5.9502, 9.4605, 8.1549, 7.5038, 5.7801, 7.4697, 7.7398, 5.336, 6.0426, 3.0255, -2.3434, 0.527], "dates": ["2025-12-01", "2026-06-03", "2026-12-02"], "dates5": ["2021-12-01", "2024-06-03", "2026-12-02"]}, "btcDev": {"y1": [-20.9717, -15.6018, -18.0858, -15.3478, -16.879, -18.488, -20.4949, -18.549, -17.6175, -18.9507, -18.1466, -17.6219, -15.6226, -13.3825, -14.2193, -14.9468, -13.983, -9.8043, -10.2254, -15.7824, -15.1246, -17.1905, -14.9451, -24.3353, -23.8379, -37.9816, -32.4537, -31.9559, -31.6867, -31.4204, -33.3332, -31.4093, -34.3222, -31.4257, -31.4633, -29.3047, -28.6757, -30.7325, -25.8412, -24.4004, -20.2205, -25.0033, -26.5228, -23.4078, -27.4241, -27.6156, -24.5573, -24.8476, -22.6238, -18.7905, -19.5409, -14.9584, -12.8409, -12.008, -8.5531, -8.7222, -8.7097, -9.122, -6.141, -2.8072, -3.3623, -0.9493, -3.4238, -4.2831, -5.4169, -4.2477, -4.2586, -5.5023, -7.3849, -10.2083, -18.7342, -22.5461, -21.0583, -18.6033, -15.4896, -15.1203, -17.512, -16.5154, -20.1227, -20.9307, -22.2605, -18.1848, -14.9153, -16.3967, -13.5644, -15.6131, -11.9218, -11.4433, -8.5995, -10.4079, -9.5479, -10.9173, -11.9865, -10.511, -8.8197, -7.6041, -9.0753, -8.9551, -9.2082, 0.7152, 13.2822, 14.3498, 15.8926, 12.8732, 11.4348, 16.6491, 15.161, 12.0213, 10.3707, 11.4319, 8.5932, 15.2436, 22.0696, 18.5234, 18.9948, 17.1725, 18.3916, 19.9184, 13.7553, 15.3304, 15.3169, 12.6185, 13.1018, 15.696, 10.6986, 9.712, 6.6395, 5.8663, 5.1769, 3.648, 2.8276, 0.9065, -13.8028, -11.406, -14.5978, -17.0381, -17.4647, -16.5155, -16.1406, -16.8595], "y5": [24.0027, 7.1125, 7.1098, -4.4268, -11.1256, -23.87, -10.3742, -18.9341, -13.7057, -18.6073, -7.7415, -10.4804, -15.2207, -18.6772, -36.7946, -31.5987, -29.5298, -45.3596, -45.3989, -41.4431, -33.718, -30.7788, -27.6212, -33.7299, -35.8828, -32.4003, -32.8516, -28.9895, -26.2528, -16.3281, -27.406, -27.0648, -20.0123, -16.1946, -16.0893, -13.5259, 7.8639, 16.017, 10.8061, 22.4633, 13.7588, 38.4111, 39.8107, 36.6643, 27.6382, 31.262, 20.4448, 16.6622, 16.9191, 11.2278, 23.8244, 20.1526, 14.0406, 8.9254, 7.7219, -4.8822, -6.5513, -4.2745, -3.3781, -2.2938, 6.7444, 23.3698, 26.946, 29.3512, 46.3363, 38.2058, 32.3865, 42.1712, 24.3345, 26.6127, 41.97, 42.3174, 74.9815, 51.9175, 61.5478, 53.3091, 40.0525, 28.4096, 28.668, 29.6186, 25.3446, 13.7793, 7.8505, -1.9169, 9.4476, -5.3621, -7.9053, -6.4294, -15.1411, -1.2739, -4.6449, -0.9615, 7.527, 9.1811, 40.2906, 43.6636, 42.4275, 38.3382, 31.5917, 28.2924, 37.9432, 23.2218, 20.0523, 2.7776, -0.702, 1.3914, -3.7446, -3.2863, 6.3405, 7.0126, 13.7944, 9.9011, 13.8184, 5.2637, 12.1155, 21.1216, 21.1955, 18.0572, 12.4037, 7.5241, 13.1758, 8.8027, 16.0518, 3.2868, 4.6904, -7.9333, -16.5401, -17.1575, -15.6314, -17.6175, -14.4072, -8.6435, -15.9706, -31.9, -33.3332, -31.4633, -24.858, -23.4078, -22.4121, -13.7356, -9.6368, -2.6069, -4.2477, -10.2083, -17.2088, -20.1227, -14.2534, -12.804, -10.9173, -7.5167, 13.2822, 11.4348, 9.5303, 19.2504, 19.3445, 12.2888, 6.6395, 2.6468, -17.0381, -16.8595], "dates": ["2025-12-01", "2026-06-02", "2026-12-02"], "dates5": ["2021-12-01", "2024-06-02", "2026-12-02"]}, "vg": {"y1": [0.8526, 0.8158, 0.7997, 0.8368, 0.815, 0.8177, 0.8378, 0.8612, 0.7915, 0.7848, 0.7653, 0.8064, 0.8052, 0.8127, 0.8273, 0.8104, 0.8477, 0.8381, 0.9441, 0.8729, 0.8402, 0.8507, 0.8582, 0.8436, 0.904, 0.9697, 0.8641, 0.8665, 0.9292, 0.9173, 0.9246, 0.949, 0.8806, 0.9212, 1.0013, 0.9489, 1.07, 0.9773, 1.0126, 0.9434, 0.9447, 0.9421, 1.0019, 0.9883, 1.0608, 0.9883, 0.9871, 0.9758, 0.9277, 0.8797, 0.8818, 0.8744, 0.8523, 0.9066, 0.899, 0.8676, 0.8877, 0.8411, 0.8689, 0.8454, 0.8385, 0.855, 0.8437, 0.8628, 0.8551, 0.838, 0.8552, 0.8375, 0.821, 0.8091, 0.8008, 0.9101, 0.9707, 0.9076, 0.8368, 0.8943, 0.8745, 0.9146, 0.9292, 0.9037, 0.8659, 0.8291, 0.8684, 0.8341, 0.8737, 0.8287, 0.9138, 0.8703, 0.9078, 0.9059, 0.9169, 0.8764, 0.8378, 0.8343, 0.8106, 0.8145, 0.7852, 0.7719, 0.822, 0.8018, 0.8178, 0.8484, 0.8263, 0.8511, 0.8573, 0.822, 0.8548, 0.9042, 0.8869, 0.8976, 0.8323, 0.8225, 0.8382, 0.8293, 0.8867, 0.8895, 0.8501, 0.8509, 0.8523, 0.8483, 0.8978, 0.8902, 0.9408, 0.891, 0.9497, 0.8952, 0.8798, 0.9346, 0.9793, 1.1029, 0.9554, 0.9428, 0.9322, 0.9952, 1.0111, 1.16, 1.0349, 1.0761, 0.9704, 0.9077], "y5": [1.0107, 0.8351, 0.7728, 0.8406, 0.9072, 0.9877, 0.8737, 0.9497, 0.9896, 0.9334, 0.8418, 0.8566, 0.8528, 1.0066, 0.9682, 0.9451, 0.9135, 0.9823, 0.9564, 0.9026, 0.8944, 0.9187, 0.852, 0.9302, 0.9671, 0.9527, 1.0154, 0.9912, 0.9845, 0.9572, 0.9348, 0.9045, 0.8301, 0.9284, 0.8649, 0.9116, 0.914, 0.9322, 0.9104, 0.9724, 0.9514, 0.9303, 0.8897, 0.9003, 0.8355, 0.8569, 0.8243, 0.9096, 0.8192, 0.8084, 0.841, 0.8405, 0.8293, 0.8959, 0.8512, 0.9173, 0.87, 0.8679, 0.9434, 0.9321, 0.9675, 0.9307, 0.8577, 0.8301, 0.8253, 0.8116, 0.8188, 0.8615, 0.8643, 0.8873, 0.9027, 0.9028, 0.9076, 0.8763, 0.8795, 0.9042, 0.9406, 0.8834, 0.8842, 0.8777, 0.8652, 0.8373, 0.8612, 0.8671, 0.9788, 1.1442, 0.8518, 0.8703, 0.9315, 0.8958, 0.8704, 0.9957, 0.9494, 0.9986, 0.8492, 0.8654, 0.7825, 1.1394, 0.9141, 0.9393, 0.8462, 0.8781, 0.8614, 0.9727, 1.0237, 0.9181, 1.0964, 1.0386, 0.9791, 0.9534, 0.8768, 0.8686, 0.8502, 0.8718, 0.8803, 0.839, 0.8514, 0.8563, 0.8238, 0.8371, 0.8159, 0.856, 0.8726, 0.9407, 0.8315, 0.9133, 1.0061, 0.8325, 0.815, 0.7915, 0.8133, 0.8381, 0.8472, 0.8641, 0.9052, 0.9489, 0.9967, 0.9883, 1.0082, 0.8523, 0.8877, 0.8653, 0.838, 0.8128, 0.8368, 0.9292, 0.8684, 0.9142, 0.8764, 0.808, 0.8178, 0.8573, 0.8884, 0.8293, 0.851, 0.9751, 0.8798, 0.9554, 1.0522, 0.9077], "dates": ["2025-12-01", "2026-06-03", "2026-12-02"], "dates5": ["2021-12-01", "2024-06-03", "2026-12-02"]}, "vix": {"y1": [17.24, 16.08, 15.41, 16.93, 15.77, 15.74, 16.48, 16.87, 14.08, 13.47, 14.2, 14.33, 14.51, 14.75, 15.45, 15.12, 16.75, 15.86, 20.09, 16.9, 16.09, 16.35, 16.88, 16.34, 18.64, 17.76, 17.36, 17.65, 20.6, 20.29, 20.23, 21.01, 17.93, 18.63, 21.44, 21.15, 29.49, 24.93, 27.29, 23.51, 25.09, 24.06, 26.15, 25.33, 31.05, 25.25, 23.87, 25.78, 21.04, 19.23, 18.36, 17.94, 18.87, 18.92, 18.71, 18.02, 18.81, 16.99, 17.38, 17.08, 18.38, 17.87, 18.43, 17.82, 17.44, 16.7, 17.01, 15.74, 16.05, 16.06, 15.4, 18.92, 22.22, 17.68, 16.41, 16.4, 17.28, 19.49, 18.89, 17.65, 16.59, 15.81, 16.13, 15.84, 17.16, 16.5, 16.73, 18.65, 16.64, 18.58, 18.21, 17.09, 15.99, 16.5, 15.15, 15.46, 14.55, 14.25, 15.84, 14.89, 15.13, 15.45, 14.51, 14.92, 15.2, 14.53, 15.72, 16.46, 15.84, 17.2, 15.44, 14.87, 15.18, 14.87, 16.07, 16.34, 15.31, 15.01, 15.41, 15.21, 16.87, 16.46, 18.44, 16.68, 19.45, 17.52, 17.2, 21.15, 16.61, 28.18, 19.92, 17.49, 19.3, 25.46, 28.44, 26.62, 26.36, 26.8, 21.96, 18.38], "y5": [31.12, 20.31, 17.96, 19.73, 22.79, 24.83, 23.91, 31.02, 36.45, 25.67, 18.9, 21.16, 22.68, 29.25, 28.87, 27.5, 24.02, 31.13, 28.16, 26.17, 23.11, 23.93, 19.53, 22.82, 26.91, 26.3, 30.18, 32.45, 29.98, 25.81, 22.52, 20.35, 20.75, 22.62, 21.44, 21.09, 19.81, 18.73, 18.91, 21.67, 19.11, 24.15, 19.02, 17.8, 18.76, 17.19, 16.87, 17.46, 13.65, 13.88, 13.59, 13.54, 13.86, 17.1, 16.78, 15.08, 14.4, 14.11, 17.52, 16.09, 20.37, 14.91, 14.18, 12.69, 13.06, 12.53, 13.2, 12.7, 13.14, 13.67, 14.01, 13.84, 15.22, 12.92, 14.33, 19.23, 15.37, 13.23, 11.99, 14.28, 12.85, 13.2, 12.09, 13.12, 18.46, 27.71, 14.8, 17.11, 19.45, 16.15, 18.9, 19.7, 19.08, 20.49, 16.14, 14.1, 14.19, 24.09, 17.93, 16.12, 17.9, 15.5, 15.35, 19.63, 24.23, 17.48, 30.02, 30.12, 24.17, 21.9, 20.87, 18.36, 18.02, 17.48, 17.48, 17.16, 15.03, 15.15, 15.69, 16.12, 14.71, 16.64, 16.65, 20.64, 15.79, 19.5, 24.69, 17.24, 14.85, 14.0, 14.75, 15.86, 16.35, 17.36, 20.23, 23.57, 23.51, 27.44, 21.04, 18.87, 16.89, 17.99, 16.7, 16.06, 16.2, 18.41, 16.9, 18.65, 17.09, 15.28, 15.13, 15.2, 17.1, 15.67, 15.01, 18.44, 17.2, 19.46, 35.89, 18.38], "dates": ["2025-12-01", "2026-06-04", "2026-12-02"], "dates5": ["2021-12-01", "2024-06-05", "2026-12-02"]}, "hash": {"y1": [987099826.17, 979678022.9657, 1209753922.2985, 957412613.3528, 1068190154.3849, 942954067.3191, 1016622353.8284, 1068190154.3849, 1023989182.4793, 1016973817.7683, 1002315474.1679, 877026039.8969, 1061275207.9425, 1068645174.6643, 1083385108.1079, 1033929118.9984, 1033929118.9984, 1012085546.0618, 1084897455.8504, 968398400.1886, 985930374.4705, 760574860.3058, 774659579.9411, 971845654.8352, 830998458.4822, 894379696.8411, 1116396723.6284, 900973830.4795, 944771169.4611, 1232582254.1976, 957284694.8844, 854191933.3527, 1062356354.0857, 1004931686.2973, 1069534437.5593, 961863185.456, 1052672432.0365, 966151410.2253, 1002201835.9799, 922890899.3197, 901260643.8668, 966151410.2253, 1077444735.2153, 831361678.4068, 1010935800.9427, 957728653.5247, 1077444735.2153, 828969681.6295, 884234327.0715, 994763617.9555, 1070752505.4382, 1132925231.5604, 968172577.6598, 876259523.4853, 882999981.3583, 943664102.215, 930183186.469, 943664102.215, 1000953347.1459, 987782908.3677, 968027250.2003, 1086561199.2045, 915345495.0874, 1025406923.1512, 964289954.2217, 862428339.3391, 889591436.6411, 943917631.2452, 959580184.8629, 932513615.5806, 746010892.4645, 842716008.1543, 856531024.6815, 932513615.5806, 908119306.0166, 1006092325.6756, 937777414.673, 968829646.9469, 962619200.4921, 1111771053.6412, 991551270.7004, 871766553.4346, 851802433.8903, 891730672.9789, 865111846.9198, 929286940.1936, 878713501.2715, 1049398857.6335, 872391821.4062, 834461742.2146, 916150329.1983, 897325322.4339, 985175354.0009, 941250338.2174, 803200288.6122, 898566437.3158, 817480481.8555, 925210467.8364, 1020266337.8196, 779458133.8622, 868176945.8465, 888054324.8997, 913069939.6856, 913069939.6856, 888054324.8997, 1000624591.4363, 1045376165.0118, 1020033712.5267, 1020033712.5267, 950341968.1926, 905992676.3436, 825725010.0135, 917315198.3816, 884318248.7996, 963510927.7965, 930513978.2145, 930513978.2145, 1161133293.9398, 917031408.282, 1022588980.4583, 1075367766.5465, 997557428.7671, 1104128391.9276, 1055211311.2726, 1020270539.3762, 1132081009.4448, 966667260.8032, 1076785380.3236, 1032533926.3377, 1003032957.0138, 818651898.7392, 988282472.3518, 923605620.047, 1099149206.158, 1025425783.7937, 1099149206.158, 951702361.4295, 973302059.1809, 930400925.011, 1053011899.6248], "y5": [152112695.3122, 168385593.5402, 181615890.1755, 177367872.7121, 212018180.2303, 173501629.8992, 204326154.1234, 207147949.2809, 204908164.0564, 209538768.7537, 219713721.7664, 213161283.2816, 188017878.8584, 222163205.208, 225257597.8913, 189527082.3637, 212527786.4509, 219787040.3796, 221961099.442, 227544125.3738, 189844347.0875, 177582047.5788, 207284414.3057, 204358072.2696, 198644209.7993, 202308899.9749, 234168569.2623, 266578963.2268, 251371549.5083, 247200081.038, 268636445.8703, 231439196.9017, 240623292.0169, 236618999.1311, 226776485.3934, 260999288.3194, 261608422.1401, 311001352.7915, 287553456.1572, 325061359.1804, 331733821.5382, 290105692.4457, 312032139.8523, 349935510.5526, 319313867.434, 440714243.8312, 346023367.8942, 347301203.8157, 351468446.2893, 398160232.466, 280545974.4417, 425480581.5816, 300153161.9444, 361574375.7693, 434931398.7742, 384329020.9651, 411978590.8187, 417231817.5388, 445792739.9908, 444516950.2259, 406536122.0466, 462656326.7648, 506083624.131, 540151926.5479, 466191610.9285, 501869216.965, 433112839.7293, 553078468.1633, 513378340.1867, 535009687.1987, 671828708.9305, 645951283.6649, 552239932.4178, 609268716.2672, 595046224.9835, 603310755.886, 601215797.992, 635054048.9223, 562132493.1776, 671140034.7624, 554910858.05, 582620847.9896, 653044616.4527, 537434952.7524, 730072032.0593, 563382035.6788, 594742777.8026, 574347786.6977, 644910784.1399, 691009356.4716, 566904261.5018, 709250575.467, 782463538.0959, 670584139.4492, 697299096.6873, 859336950.9405, 702558736.3396, 776835370.7386, 853049703.3261, 774936114.1501, 730249014.8612, 918945495.2928, 896695158.0103, 807968798.3546, 753004934.521, 791647457.0827, 836927632.4366, 893947403.4858, 698365670.5539, 823060870.7159, 805296967.0313, 852722089.0943, 965785515.825, 798061223.2805, 779081248.5097, 918141001.6128, 922715787.5217, 1084828946.9068, 978007589.9616, 967107009.4877, 1082012601.5468, 1188749380.7898, 1076906913.2838, 1087249380.8009, 1035647824.992, 1015703454.5897, 1006737198.6838, 1239441135.1157, 1179902024.3227, 1068190154.3849, 1142344841.8825, 1012085546.0618, 873252617.3881, 1116396723.6284, 957284694.8844, 976219352.4031, 872420303.2631, 1017586694.37, 1098384828.1592, 968172577.6598, 936923644.342, 987782908.3677, 862428339.3391, 932513615.5806, 856531024.6815, 962619200.4921, 771945955.713, 802853342.8883, 897325322.4339, 906199293.8398, 868176945.8465, 888054324.8997, 956677581.3139, 923914588.298, 1029186328.7193, 957377149.9626, 966667260.8032, 818651898.7392, 1099149206.158, 1053011899.6248], "dates": ["2025-12-01", "2026-06-02", "2026-12-02"], "dates5": ["2021-12-01", "2024-05-31", "2026-12-02"]}, "foodComps": {"S": [100.0, 96.77, 95.42, 94.55, 93.19, 94.44, 93.64, 94.99, 94.71, 99.2, 102.29, 102.36, 103.38, 106.43, 102.78, 103.6, 103.11, 103.0, 104.16, 105.92, 105.92, 107.7, 109.01, 107.68, 105.49, 102.63, 101.36, 102.38, 103.0, 102.02, 105.85, 107.01, 111.46, 105.72, 105.96, 107.3, 110.34, 114.57, 116.57, 116.08, 118.06, 114.57, 111.55, 114.64, 111.48, 111.52, 108.21, 105.61, 109.17, 109.21, 113.26], "C": [100.0, 99.31, 97.71, 98.93, 98.08, 98.88, 95.15, 97.07, 97.28, 97.6, 98.83, 98.93, 99.95, 102.13, 102.34, 103.84, 103.89, 104.69, 102.82, 104.69, 106.55, 107.94, 108.95, 107.03, 104.42, 103.57, 101.23, 101.81, 100.75, 100.32, 102.72, 104.48, 105.59, 103.3, 104.0, 106.02, 108.74, 112.15, 114.17, 113.96, 114.33, 111.67, 110.34, 109.38, 99.47, 96.96, 95.36, 93.5, 97.71, 95.68, 98.14], "W": [100.0, 98.83, 95.23, 96.94, 95.41, 97.3, 95.86, 99.1, 100.04, 98.83, 100.18, 104.63, 105.08, 116.19, 117.09, 115.38, 118.71, 114.75, 117.58, 120.73, 125.85, 124.01, 124.82, 127.83, 122.84, 120.77, 121.31, 120.5, 118.71, 121.4, 130.13, 134.94, 127.2, 126.53, 128.33, 133.0, 138.89, 143.66, 137.28, 136.42, 133.54, 129.23, 129.36, 126.84, 112.32, 108.45, 107.73, 104.72, 107.01, 106.29]}, "copper": [11133.0, 11469.0, 11741.0, 12105.5, 13254.0, 13147.0, 12788.5, 13112.0, 13029.5, 12855.5, 12835.0, 13257.5, 12862.0, 12733.0, 12221.0, 12184.5, 12706.0, 13241.0, 13305.5, 13003.0, 13905.5, 13585.5, 13514.5, 13785.0, 13572.0, 13655.0, 13317.0, 13357.5, 13480.0, 13632.5, 13755.0, 14037.5, 14153.0, 13960.0, 14232.5, 14356.0, 14225.5, 14562.0, 14625.5, 14400.0, 14617.0, 14453.5, 14459.5, 14034.0, 13794.0, 12620.5, 11841.0, 12442.5], "gold": [4238.2, 4258.0, 4371.0, 4561.9, 4459.5, 4594.3, 4768.8, 5446.5, 4986.4, 4941.4, 5014.2, 5296.2, 5180.7, 5011.4, 4442.1, 4699.0, 4744.9, 4810.5, 4708.6, 4625.5, 4723.3, 4570.6, 4604.8, 4519.2, 4284.7, 4275.9, 4016.3, 4135.5, 4132.4, 4022.7, 4055.2, 4110.9, 4448.5, 4389.4, 4715.7, 4434.0, 4446.9, 4380.6, 4310.0, 4171.7, 4220.0, 4160.2, 4030.8, 3940.0, 4040.2, 3727.8, 3617.4, 3678.7], "copper5": [9462.0, 9385.0, 9590.0, 9564.0, 10032.5, 9723.0, 9830.0, 9836.0, 10306.0, 10131.0, 10353.0, 10306.5, 10298.0, 9510.0, 9289.0, 9387.0, 9607.5, 8963.0, 8049.5, 7399.5, 7481.5, 7736.0, 8006.0, 8129.0, 7847.5, 7723.0, 7490.0, 7591.5, 7649.5, 7636.5, 8415.0, 8023.0, 8405.0, 8296.5, 8372.0, 9173.5, 9334.0, 8925.5, 8866.0, 8830.0, 8829.0, 8791.0, 8992.0, 9039.0, 8526.0, 8611.5, 8241.5, 8230.5, 8437.5, 8416.0, 8321.5, 8495.0, 8551.0, 8378.0, 8270.5, 8436.5, 8388.0, 8197.0, 7921.0, 7984.0, 7988.0, 8196.5, 8236.0, 8450.0, 8438.0, 8593.0, 8478.0, 8345.0, 8524.5, 8305.0, 8425.0, 8478.5, 8648.0, 8846.0, 9345.0, 9545.0, 10161.5, 10040.0, 10395.0, 9923.0, 9783.0, 9536.0, 9969.0, 9616.0, 9022.0, 8804.5, 9180.5, 9212.5, 9207.0, 9821.0, 9956.0, 9591.0, 9551.5, 9679.5, 9117.0, 9011.0, 9173.5, 8933.0, 8963.0, 9244.0, 9007.5, 9441.0, 9442.0, 9400.0, 9745.5, 10092.0, 8686.5, 9187.0, 9115.5, 9614.5, 9614.0, 9702.5, 9668.0, 9867.0, 9654.5, 9794.0, 9728.0, 9726.5, 9734.5, 9974.0, 10183.0, 10274.5, 10722.0, 10600.5, 11087.5, 10874.0, 10686.0, 11133.0, 11551.0, 12105.5, 12701.0, 12788.5, 13047.5, 13097.0, 13000.0, 13007.0, 12917.5, 12119.0, 12696.0, 13154.5, 13003.0, 13974.5, 13514.5, 13498.0, 13655.0, 13376.0, 13480.0, 13796.0, 13844.0, 14132.5, 14233.0, 14371.5, 14226.5, 14469.0, 14293.5, 14453.5, 14129.5, 13794.0, 12470.0, 12442.5], "gold5": [1769.4, 1771.3, 1812.7, 1790.6, 1813.4, 1797.7, 1827.3, 1900.3, 1973.7, 1928.0, 1922.1, 1934.7, 1960.1, 1868.2, 1810.1, 1851.6, 1843.8, 1859.7, 1821.5, 1740.9, 1694.2, 1776.2, 1818.3, 1764.2, 1721.1, 1673.9, 1636.3, 1701.8, 1634.2, 1636.4, 1773.8, 1750.4, 1781.3, 1787.1, 1811.9, 1881.3, 1927.5, 1966.7, 1864.8, 1817.5, 1817.9, 1982.8, 1997.8, 2029.5, 1999.4, 2058.4, 1993.0, 1961.1, 1980.1, 1948.1, 1927.7, 1962.9, 1956.4, 1969.2, 1933.1, 1947.9, 1943.8, 1952.5, 1864.6, 1887.7, 1984.1, 1993.1, 1967.1, 2014.3, 2045.2, 2053.6, 2067.6, 2053.4, 2014.3, 2041.4, 2015.9, 2039.4, 2189.0, 2183.2, 2320.9, 2399.3, 2344.5, 2322.3, 2419.7, 2336.9, 2333.8, 2334.6, 2365.3, 2427.2, 2363.3, 2431.9, 2546.1, 2538.8, 2545.7, 2647.1, 2680.0, 2665.6, 2748.8, 2753.1, 2567.4, 2660.9, 2683.0, 2640.5, 2652.7, 2722.5, 2770.7, 2880.0, 2954.3, 2867.0, 2943.3, 3054.4, 3056.1, 3357.5, 3327.6, 3329.1, 3345.2, 3406.3, 3406.2, 3346.7, 3346.4, 3345.2, 3382.8, 3458.2, 3392.1, 3545.6, 3673.1, 3796.7, 3984.1, 4344.0, 3967.6, 4007.7, 4078.1, 4264.5, 4309.2, 4514.7, 4466.5, 4676.3, 5410.4, 5047.2, 5130.0, 5151.6, 5011.4, 4407.4, 4744.9, 4738.4, 4625.5, 4696.3, 4604.8, 4502.4, 4352.8, 4102.4, 4085.6, 4081.6, 4097.6, 4468.6, 4709.7, 4519.9, 4333.4, 4320.3, 4136.6, 4142.6, 3884.4, 3994.2, 3665.6, 3678.7]};
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const COLORS = {env:'--env', real:'--real', sent:'--sent', trend:'--trend', primary:'--primary', muted:'--muted'};
+function get(path){ return path.split('.').reduce((o,k)=>o?.[k], DATA); }
+function sparkSvg(arr, color){
+  const w=100,h=30,pad=2,min=Math.min(...arr),max=Math.max(...arr),span=(max-min)||1;
+  const pts=arr.map((v,i)=>[pad+(w-2*pad)*i/(arr.length-1), pad+(h-2*pad)*(1-(v-min)/span)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const area=line+` L${w-pad},${h} L${pad},${h} Z`;
+  const id='sg'+(sparkSvg.n=(sparkSvg.n||0)+1);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="${color}" stop-opacity=".24"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+  </linearGradient></defs><path d="${area}" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function drawSparks(){
+  document.querySelectorAll('.spark').forEach(el=>{
+    const node=get(el.dataset.key);
+    const arr=Array.isArray(node)?node:node?.[el.dataset.mode||'y1'];
+    if(!arr||arr.length<2) return;
+    const c=el.dataset.color||'primary';
+    el.innerHTML=sparkSvg(arr, css(COLORS[c]||c));
+  });
+}
+function niceScale(lo,hi){
+  const span=(hi-lo)||1, raw=span/3, mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw)||mag*10;
+  const min=Math.floor(lo/step)*step, max=Math.ceil(hi/step)*step;
+  const ticks=[]; for(let v=min; v<=max+step/2; v+=step) ticks.push(+v.toFixed(10));
+  return {min,max,ticks};
+}
+function fmtTick(v){
+  const a=Math.abs(v);
+  if(a>=1e6) return (v/1e6).toFixed(1)+'M';
+  if(a>=1e3) return (v/1e3).toFixed(0)+'k';
+  if(a>=10) return v.toFixed(0);
+  return v.toFixed(2).replace(/\.?0+$/,'');
+}
+function drawChart(canvas){
+  const key=canvas.dataset.key, mode=canvas.dataset.mode||'y1';
+  const node=get(key); const arr=node?.[mode]||node; if(!arr||arr.length<2) return;
+  const rect=canvas.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1, w=rect.width||300, h=rect.height||200;
+  if(w<20||h<20) return;
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  const c=canvas.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  const zero=canvas.dataset.zero==='1', neg=canvas.dataset.neg==='1';
+  const base=canvas.dataset.base?parseFloat(canvas.dataset.base):null;
+  let rawMin=Math.min(...arr), rawMax=Math.max(...arr);
+  if(zero){ rawMin=Math.min(rawMin,0); rawMax=Math.max(rawMax,0); }
+  if(base!==null){ rawMin=Math.min(rawMin,base); rawMax=Math.max(rawMax,base); }
+  const scale=niceScale(rawMin,rawMax);
+  const min=scale.min, max=scale.max;
+  const L=36,R=10,T=10,B=20;
+  const x=i=>L+(w-L-R)*i/(arr.length-1);
+  const y=v=>T+(h-T-B)*(1-(v-min)/(max-min));
+  const grid=css('--hair'), ink=css('--muted'), line=css(canvas.dataset.color||'--primary');
+  // horizontal grid + y labels
+  c.font='9px system-ui'; c.fillStyle=ink; c.textAlign='right'; c.textBaseline='middle';
+  scale.ticks.forEach(v=>{
+    const yy=y(v);
+    c.strokeStyle=grid; c.lineWidth=1; c.setLineDash([3,4]);
+    c.beginPath(); c.moveTo(L,yy); c.lineTo(w-R,yy); c.stroke();
+    c.fillText(fmtTick(v), L-5, yy);
+  });
+  c.setLineDash([]);
+  // negative shading
+  if(neg && min<0){
+    const y0=y(0);
+    c.fillStyle='rgba(207,75,63,.10)';
+    c.fillRect(L, y0, w-L-R, (h-B)-y0);
+    c.strokeStyle=css('--hot'); c.lineWidth=1.2;
+    c.beginPath(); c.moveTo(L,y0); c.lineTo(w-R,y0); c.stroke();
+  }
+  // baseline
+  if(base!==null){
+    const yb=y(base);
+    c.strokeStyle=ink; c.lineWidth=1; c.setLineDash([5,4]);
+    c.beginPath(); c.moveTo(L,yb); c.lineTo(w-R,yb); c.stroke(); c.setLineDash([]);
+  }
+  // area + line
+  const grad=c.createLinearGradient(0,T,0,h-B);
+  grad.addColorStop(0,line+'33'); grad.addColorStop(1,line+'00');
+  c.beginPath(); c.moveTo(x(0), h-B);
+  arr.forEach((v,i)=>c.lineTo(x(i),y(v)));
+  c.lineTo(x(arr.length-1), h-B); c.closePath(); c.fillStyle=grad; c.fill();
+  c.beginPath(); arr.forEach((v,i)=>i?c.lineTo(x(i),y(v)):c.moveTo(x(i),y(v)));
+  c.strokeStyle=line; c.lineWidth=2; c.lineJoin='round'; c.lineCap='round'; c.stroke();
+  const last=arr.length-1;
+  c.beginPath(); c.arc(x(last),y(arr[last]),3.5,0,Math.PI*2); c.fillStyle=line; c.fill();
+  c.strokeStyle=css('--surface'); c.lineWidth=2; c.stroke();
+  // x labels
+  const labels=node?.dates5 && mode==='y5' ? node.dates5 : node?.dates;
+  if(labels){
+    c.fillStyle=ink; c.font='9px system-ui'; c.textBaseline='top';
+    const pos=[0,0.5,1];
+    labels.forEach((t,i)=>{
+      const xx=L+(w-L-R)*pos[i];
+      c.textAlign=i===0?'left':i===2?'right':'center';
+      c.fillText(mode==='y5'?t.slice(0,7):t.slice(5), xx, h-B+5);
+    });
+  }
+}
+function drawCharts(){ document.querySelectorAll('canvas.chart').forEach(drawChart); }
+function drawAll(){ drawSparks(); drawCharts(); }
+requestAnimationFrame(()=>{ drawAll(); requestAnimationFrame(drawCharts); });
+const btn=document.getElementById('themeBtn');
+if(location.hash==='#dark'){document.documentElement.dataset.theme='dark'; btn.textContent='切换浅色预览';}
+btn.addEventListener('click',()=>{
+  const dark=document.documentElement.dataset.theme==='dark';
+  document.documentElement.dataset.theme=dark?'light':'dark';
+  btn.textContent=dark?'切换深色预览':'切换浅色预览';
+  drawAll();
+});
+window.addEventListener('resize', drawCharts);
+</script>
+
+<script>
+  const pctChange = (a) => ((a[a.length-1]/a[0]-1)*100);
+  ["S","C","W"].forEach(k=>{
+    const el=document.getElementById("v"+k);
+    if(!el) return;
+    const arr=DATA.foodComps[k];
+    const v=pctChange(arr);
+    el.textContent=(v>0?"+":"−")+Math.abs(v).toFixed(1)+"%";
+    el.style.color=v>0?"var(--real)":"var(--calm)";
+  });
+</script>
+
+</body>
+</html>

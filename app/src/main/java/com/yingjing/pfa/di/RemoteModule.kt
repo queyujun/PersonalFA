@@ -4,6 +4,7 @@ import com.yingjing.pfa.data.remote.CommodityRemote
 import com.yingjing.pfa.data.remote.CryptoQuoteRemote
 import com.yingjing.pfa.data.ai.AiRemote
 import com.yingjing.pfa.data.ai.OpenAiCompatRemote
+import com.yingjing.pfa.data.remote.DefaultMacroSeriesRemote
 import com.yingjing.pfa.data.remote.DefaultMarketSeriesRemote
 import com.yingjing.pfa.data.remote.EastmoneyFundNavRemote
 import com.yingjing.pfa.data.remote.EastmoneyHousePriceRemote
@@ -15,6 +16,7 @@ import com.yingjing.pfa.data.remote.FundQuoteRemote
 import com.yingjing.pfa.data.remote.HousePriceRemote
 import com.yingjing.pfa.data.remote.IpoRemote
 import com.yingjing.pfa.data.remote.MarketIndexRemote
+import com.yingjing.pfa.data.remote.MacroSeriesRemote
 import com.yingjing.pfa.data.remote.MarketSeriesRemote
 import com.yingjing.pfa.data.remote.NewsRemote
 import com.yingjing.pfa.data.remote.SinaFxRemote
@@ -74,4 +76,8 @@ abstract class RemoteModule {
     @Binds
     @Singleton
     abstract fun bindMarketSeriesRemote(impl: DefaultMarketSeriesRemote): MarketSeriesRemote
+
+    @Binds
+    @Singleton
+    abstract fun bindMacroSeriesRemote(impl: DefaultMacroSeriesRemote): MacroSeriesRemote
 }

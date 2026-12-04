@@ -3,6 +3,7 @@ package com.yingjing.pfa.ui.screens.overview
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -24,10 +25,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,14 +40,16 @@ import com.yingjing.pfa.domain.model.AssetCategory
 import com.yingjing.pfa.domain.usecase.PortfolioSummary
 import com.yingjing.pfa.ui.components.AssetPieChart
 import com.yingjing.pfa.ui.components.MoneyText
+import com.yingjing.pfa.ui.components.PaperCard
 import com.yingjing.pfa.ui.components.NetWorthTrendChart
 import com.yingjing.pfa.ui.components.PieSlice
 import com.yingjing.pfa.ui.components.StackedAreaSeries
 import com.yingjing.pfa.ui.components.StackedAreaTrendChart
 import com.yingjing.pfa.ui.format.MoneyFormat
-import com.yingjing.pfa.ui.screens.sentiment.FearEntryCard
+import com.yingjing.pfa.ui.screens.market.MarketEntryCard
 import com.yingjing.pfa.ui.theme.LocalBrandColors
 import com.yingjing.pfa.ui.theme.LocalSemanticColors
+import com.yingjing.pfa.ui.theme.LocalSurfaceTokens
 import com.yingjing.pfa.ui.theme.SemanticColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Insights
@@ -55,14 +60,14 @@ fun OverviewScreen(
     onOpenTrend: () -> Unit = {},
     onOpenAiReport: () -> Unit = {},
     onOpenAiInsight: () -> Unit = {},
-    onOpenFearIndex: () -> Unit = {},
+    onOpenMarket: () -> Unit = {},
     viewModel: OverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
     val summary = state.summary
     val categoryNames = AssetCategory.entries.associateWith { stringResource(it.displayRes) }
-    // 页面底色取品牌色 pageBackground（随主题显著变化），白色卡片在其上更凸显。
-    val pageBg = LocalBrandColors.current.pageBackground
+    // 全局暖纸底色（B 方案）：与卡片、导航 dock 共用同一套 SurfaceTokens。
+    val pageBg = LocalSurfaceTokens.current.pageBackground
     val semantic = LocalSemanticColors.current
 
     Column(
@@ -82,7 +87,7 @@ fun OverviewScreen(
 
         // 市场情绪入口：综合恐慌温度 + 关键指数，点击进入恐慌指数页（与持仓无关，空持仓也显示）。
         Spacer(Modifier.height(12.dp))
-        FearEntryCard(onOpen = onOpenFearIndex)
+        MarketEntryCard(onOpen = onOpenMarket)
 
         // AI 助手双入口：报告（可导出长文）+ 持仓分析（聚焦问题与建议）。空持仓时禁用。
         // IntrinsicSize.Min + fillMaxHeight：两卡高度取较高者，文案换行也不会高低不齐。
@@ -116,7 +121,7 @@ fun OverviewScreen(
                 .map { PieSlice(categoryNames[it.category] ?: it.category.name, it.amount, colorFor(it.category, semantic)) }
             if (slices.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
-                Card(modifier = Modifier.fillMaxWidth()) {
+                PaperCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.overview_asset_distribution), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(10.dp))
@@ -142,32 +147,42 @@ fun OverviewScreen(
 @Composable
 private fun NetWorthCard(summary: PortfolioSummary?) {
     val symbol = summary?.displayCurrency?.let { stringResource(it.symbolRes) } ?: ""
+    val surface = LocalSurfaceTokens.current
     val brand = LocalBrandColors.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Brush.linearGradient(listOf(brand.gradientStart, brand.gradientEnd)), RoundedCornerShape(20.dp))
-            .padding(20.dp),
+            .clip(RoundedCornerShape(22.dp))
+            .background(surface.heroBackground),
     ) {
-        Text(stringResource(R.string.overview_net_worth), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(4.dp))
-        MoneyText(
-            summary?.let { MoneyFormat.format(it.netWorth, symbol) } ?: "—",
-            color = Color.White,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        if (summary != null) {
-            Spacer(Modifier.height(10.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                NetWorthBreakdownRow(
-                    label = stringResource(R.string.overview_total_assets),
-                    amount = MoneyFormat.formatFixed2(summary.totalAssets, symbol),
-                )
-                NetWorthBreakdownRow(
-                    label = stringResource(R.string.overview_total_liabilities),
-                    amount = MoneyFormat.formatFixed2(summary.totalLiabilities, symbol),
-                )
+        // 顶部 3dp 品牌色「书脊」，替代旧版整卡渐变。
+        Box(Modifier.fillMaxWidth().height(3.dp).background(brand.primary))
+        Column(Modifier.padding(20.dp)) {
+            Text(
+                stringResource(R.string.overview_net_worth),
+                color = surface.heroInk.copy(alpha = 0.82f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(5.dp))
+            MoneyText(
+                summary?.let { MoneyFormat.format(it.netWorth, symbol) } ?: "—",
+                color = surface.heroInk,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Serif,
+            )
+            if (summary != null) {
+                Spacer(Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    NetWorthBreakdownRow(
+                        label = stringResource(R.string.overview_total_assets),
+                        amount = MoneyFormat.formatFixed2(summary.totalAssets, symbol),
+                    )
+                    NetWorthBreakdownRow(
+                        label = stringResource(R.string.overview_total_liabilities),
+                        amount = MoneyFormat.formatFixed2(summary.totalLiabilities, symbol),
+                    )
+                }
             }
         }
     }
@@ -190,13 +205,13 @@ private fun NetWorthBreakdownRow(
     ) {
         Text(
             label,
-            color = Color.White.copy(alpha = 0.92f),
+            color = LocalSurfaceTokens.current.heroInk.copy(alpha = 0.72f),
             style = MaterialTheme.typography.bodySmall,
         )
         MoneyText(
             amount,
             modifier = Modifier.padding(start = 12.dp),
-            color = Color.White.copy(alpha = 0.92f),
+            color = LocalSurfaceTokens.current.heroInk.copy(alpha = 0.9f),
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.End,
         )
@@ -210,7 +225,7 @@ private fun TrendCard(state: OverviewUiState, onOpenTrend: () -> Unit) {
     val categoryNames = AssetCategory.entries.associateWith { stringResource(it.displayRes) }
     val semantic = LocalSemanticColors.current
 
-    Card(modifier = Modifier.fillMaxWidth().clickable { onOpenTrend() }) {
+    PaperCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenTrend) {
         Column(Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -273,10 +288,9 @@ private fun AiEntryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxHeight()
-            .then(if (enabled) Modifier.clickable { onClick() } else Modifier),
+    PaperCard(
+        modifier = modifier.fillMaxHeight(),
+        onClick = if (enabled) onClick else null,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

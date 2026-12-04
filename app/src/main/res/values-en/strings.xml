@@ -312,6 +312,7 @@
     <string name="theme_violet">Violet</string>
     <string name="theme_blue">Blue</string>
     <string name="theme_green">Green</string>
+    <string name="theme_paper">Warm Paper</string>
     <string name="theme_orange">Amber</string>
     <string name="status_theme_updated">✓ Theme switched</string>
 
@@ -729,4 +730,115 @@
     <string name="fear_range_all">All</string>
     <string name="cd_fear_refresh">Refresh fear indices</string>
     <string name="cd_fear_open_detail">Open %1$s details</string>
+
+    <!-- Market state dashboard -->
+    <string name="mkt_title">Market State</string>
+    <string name="mkt_entry_title">Market State</string>
+    <string name="mkt_entry_more">View all ›</string>
+    <string name="mkt_entry_count">%1$d new + %2$d sentiment indicators</string>
+    <string name="mkt_entry_empty">Tap to load rates, credit, copper/gold, food, hash rate and sentiment.</string>
+    <string name="mkt_header_hint">Four layers · higher = tighter / hotter / more fear</string>
+    <string name="mkt_indicator_total">%1$d indicators</string>
+    <string name="mkt_layer_env">Environment &amp; liquidity</string>
+    <string name="mkt_layer_env_short">Environment</string>
+    <string name="mkt_layer_env_hint">Higher = tighter</string>
+    <string name="mkt_layer_real">Real economy</string>
+    <string name="mkt_layer_real_short">Real</string>
+    <string name="mkt_layer_real_hint">Higher = hotter</string>
+    <string name="mkt_layer_sent">Sentiment</string>
+    <string name="mkt_layer_sent_short">Sentiment</string>
+    <string name="mkt_layer_sent_hint">Higher = more fear</string>
+    <string name="mkt_layer_trend">Structure &amp; trend</string>
+    <string name="mkt_layer_trend_short">Trend</string>
+    <string name="mkt_layer_trend_hint">vs. 200-day average</string>
+    <string name="mkt_state_env_very_low">Loose</string>
+    <string name="mkt_state_env_low">Easing</string>
+    <string name="mkt_state_env_neutral">Neutral</string>
+    <string name="mkt_state_env_high">Tightening</string>
+    <string name="mkt_state_env_very_high">Tight</string>
+    <string name="mkt_state_real_very_low">Contracting</string>
+    <string name="mkt_state_real_low">Cooling</string>
+    <string name="mkt_state_real_neutral">Neutral</string>
+    <string name="mkt_state_real_high">Warming</string>
+    <string name="mkt_state_real_very_high">Overheating</string>
+    <string name="mkt_state_trend_up">Uptrend</string>
+    <string name="mkt_state_trend_down">Downtrend</string>
+    <string name="mkt_state_trend_mixed">Mixed</string>
+    <string name="mkt_trend_above">%1$d/%2$d above line</string>
+    <string name="mkt_trend_no_score">The trend layer shows position only and is not merged into a 0–100 score.</string>
+    <string name="mkt_pct_5y">5Y pct %1$s%%</string>
+    <string name="mkt_pct_1y_right">1Y %1$s%%</string>
+    <string name="mkt_pct_yoy_5y">YoY growth 5Y pct %1$s%%</string>
+    <string name="mkt_yoy">YoY %1$s</string>
+    <string name="mkt_position">pos %1$s</string>
+    <string name="mkt_samples">Based on %1$d/%2$d indicators · not investment advice</string>
+    <string name="mkt_source_footer">Sources: FRED (daily/weekly) · Cboe (daily) · Sina global futures (daily, since 2016-12) · blockchain.info (daily). Cached locally.</string>
+    <string name="mkt_refresh_done">Market data updated</string>
+    <string name="mkt_refresh_partial">Some sources failed: %1$s</string>
+    <string name="mkt_refresh_failed">Update failed. Showing cached data.</string>
+    <string name="mkt_refresh_skipped">Already up to date</string>
+    <string name="mkt_loading_first">Fetching history for the first time…</string>
+    <string name="mkt_empty_body">Could not reach the data sources. Check your network and retry.</string>
+    <string name="mkt_stale_badge">Update failed</string>
+    <string name="mkt_inversion_days">%1$d inverted days in the past 5 years</string>
+    <string name="mkt_since">Since %1$s</string>
+    <string name="mkt_window_5y">Past 5 years</string>
+    <string name="mkt_window_1y">Past 1 year</string>
+    <string name="mkt_window_all">All history</string>
+    <string name="mkt_range_y1">1Y</string>
+    <string name="mkt_range_y5">5Y</string>
+    <string name="mkt_range_all">All</string>
+    <string name="mkt_stats_title">Range statistics</string>
+    <string name="mkt_stat_count">%1$d observations</string>
+    <string name="mkt_stat_current">Current</string>
+    <string name="mkt_ref_zero">Red area = below zero</string>
+    <string name="mkt_ref_base">Dashed line = base 100</string>
+    <string name="mkt_ref_one">Dashed line = 1.0 (front month above 3-month = acute fear)</string>
+    <string name="mkt_components">Components (past 1 year)</string>
+    <string name="mkt_overlay_cg">Overlay copper / gold (dual axis)</string>
+    <string name="mkt_explain_title">How to read</string>
+    <string name="mkt_disclaimer">These indicators describe the environment; they do not predict markets. Not investment advice.</string>
+    <string name="mi_unit_pct">%</string>
+    <string name="mi_unit_ehs">EH/s</string>
+    <string name="mi_src_fred_daily">Source: FRED (daily, 1–2 day delay)</string>
+    <string name="mi_src_fred_weekly">Source: FRED (weekly)</string>
+    <string name="mi_src_sina_futures">Source: Sina global futures daily (continuous contracts since 2016-12; roll gaps, not for exact returns)</string>
+    <string name="mi_src_blockchain">Source: blockchain.info (daily)</string>
+    <string name="mi_src_cboe">Source: Cboe (daily close)</string>
+    <string name="mi_src_local">Computed locally from cached prices · no extra network requests</string>
+    <string name="mi_term_name">10Y − 2Y spread</string>
+    <string name="mi_term_sub">US Treasuries · FRED</string>
+    <string name="mi_term_explain">A falling spread means long rates are dropping relative to short rates, usually signalling weaker growth or expected cuts. Negative (inverted) values are a classic recession warning, but not a precise timing signal; read it together with the high-yield spread.</string>
+    <string name="mi_hy_name">Credit spread</string>
+    <string name="mi_hy_sub">Moody’s Baa − 10Y · FRED</string>
+    <string name="mi_hy_explain">The extra yield on lower-investment-grade corporate bonds over 10-year Treasuries. Widening means credit stress and often leads equity volatility. We use Baa − 10Y (since 1986) rather than the high-yield OAS, which FRED only provides for the last 3 years.</string>
+    <string name="mi_nfci_name">Financial conditions</string>
+    <string name="mi_nfci_sub">Chicago Fed NFCI · weekly</string>
+    <string name="mi_nfci_explain">Combines over 100 measures of risk, credit and leverage. Positive = tighter than average, negative = looser. Updated weekly.</string>
+    <string name="mi_cg_name">Copper / gold</string>
+    <string name="mi_cg_sub">LME copper ÷ COMEX gold · daily</string>
+    <string name="mi_cg_explain">Copper reflects real demand (grids, property, manufacturing); gold reflects safety. A rising ratio means the world is busy and risk appetite is improving; a falling ratio means money is hiding.</string>
+    <string name="mi_food_name">Food basket</string>
+    <string name="mi_food_sub">Soybean / corn / wheat, equal weight · base 2016-12 = 100</string>
+    <string name="mi_food_explain">Rising food prices usually mean inflation pressure and imported inflation for emerging markets; falling prices mean ample supply or weak demand. Equal weighting smooths single-crop weather shocks.</string>
+    <string name="mi_food_soy">Soybean</string>
+    <string name="mi_food_corn">Corn</string>
+    <string name="mi_food_wheat">Wheat</string>
+    <string name="mi_hash_name">Hash rate</string>
+    <string name="mi_hash_sub">Bitcoin network · blockchain.info</string>
+    <string name="mi_hash_explain">The total computing power securing Bitcoin, a hard, verifiable proxy for global compute and energy spending. Its level rises almost every year, so the growth rate matters more than the absolute value.</string>
+    <string name="mi_hash_note">Level near a 5-year high; YoY growth at the %1$s%% percentile</string>
+    <string name="mi_vt_name">VIX / VIX3M</string>
+    <string name="mi_vt_sub">Front month ÷ 3-month · Cboe</string>
+    <string name="mi_vt_explain">Above 1.0 means near-term fear exceeds 3-month fear (backwardation), typical during acute sell-offs. Below 1.0 (contango) is the normal, calmer state.</string>
+    <string name="mi_spx_trend_name">S&amp;P 500 vs 200D</string>
+    <string name="mi_btc_trend_name">Bitcoin vs 200D</string>
+    <string name="mi_hash_trend_name">Hash rate vs 200D</string>
+    <string name="mi_trend_sub">Distance from 200-day average · computed locally</string>
+    <string name="mi_trend_explain">Above zero = trading above the 200-day average. A percentile of this distance is not trend strength: hugging the average can be a healthy pullback or fading momentum, so this layer shows position only.</string>
+    <string name="cd_mkt_refresh">Refresh market data</string>
+    <string name="cd_mkt_open">Open %1$s details</string>
+    <string name="mi_cg_copper">LME copper</string>
+    <string name="mi_cg_gold">COMEX gold</string>
+    <string name="mkt_refresh_partial_count">Some sources failed (%1$d)</string>
 </resources>

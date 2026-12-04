@@ -162,10 +162,49 @@ private val OrangeDarkColors = darkColorScheme(
     onError = Color(0xFF1A0606),
 )
 
+
+// ── 暖纸：墨黑 / 朱红 ───────────────────────────────────────────────────────
+private val PaperLightColors = lightColorScheme(
+    primary = Color(0xFFB84A36),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFF7E6E1),
+    onPrimaryContainer = Color(0xFF3A1109),
+    secondary = Color(0xFF5B7A61),
+    background = Color(0xFFF2ECDF),
+    onBackground = Color(0xFF1E2330),
+    surface = Color(0xFFFFFCF4),
+    onSurface = Color(0xFF1E2330),
+    surfaceVariant = Color(0xFFF1E8D8),
+    onSurfaceVariant = Color(0xFF6E6555),
+    outline = Color(0xFFE1D4BE),
+    outlineVariant = Color(0xFFEDE4D3),
+    error = GainRed,
+    onError = Color.White,
+)
+
+private val PaperDarkColors = darkColorScheme(
+    primary = Color(0xFFE08A75),
+    onPrimary = Color(0xFF3A1109),
+    primaryContainer = Color(0xFF5A2A1F),
+    onPrimaryContainer = Color(0xFFF7E6E1),
+    secondary = Color(0xFF9DBFA0),
+    background = Color(0xFF14110D),
+    onBackground = Color(0xFFF3ECDF),
+    surface = Color(0xFF211C15),
+    onSurface = Color(0xFFF3ECDF),
+    surfaceVariant = Color(0xFF2C251C),
+    onSurfaceVariant = Color(0xFFC9BDA8),
+    outline = Color(0xFF3A3024),
+    outlineVariant = Color(0xFF2A231A),
+    error = Color(0xFFE34948),
+    onError = Color(0xFF1A0606),
+)
+
 /** 按主题 + 系统深浅解析完整 ColorScheme。 */
 fun colorSchemeFor(theme: AppTheme, darkTheme: Boolean): ColorScheme = when (theme) {
     AppTheme.VIOLET -> if (darkTheme) VioletDarkColors else VioletLightColors
     AppTheme.BLUE -> if (darkTheme) BlueDarkColors else BlueLightColors
     AppTheme.GREEN -> if (darkTheme) GreenDarkColors else GreenLightColors
     AppTheme.ORANGE -> if (darkTheme) OrangeDarkColors else OrangeLightColors
+    AppTheme.PAPER -> if (darkTheme) PaperDarkColors else PaperLightColors
 }

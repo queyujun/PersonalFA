@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>盈睿伴 · UI 重设计两套方向（Review 稿）</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --page:#E9E6DF; --ink:#181B22; --ink2:#555A66; --muted:#8A8F9A; --hair:#D9D4CA;
+    --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --serif:Georgia,"Songti SC","Noto Serif SC",serif;
+  }
+  body{font-family:var(--font);background:var(--page);color:var(--ink);padding:34px 24px 80px;-webkit-font-smoothing:antialiased}
+  .head{max-width:1380px;margin:0 auto 26px}
+  .head h1{font-size:30px;font-weight:900;letter-spacing:.2px}
+  .head .sub{color:var(--ink2);margin-top:8px;font-size:14px;line-height:1.8;max-width:1080px}
+  .tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+  .tag{background:#FFF;border:1px solid var(--hair);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--ink2)}
+  .tag b{color:var(--ink)}
+  .group{max-width:1380px;margin:0 auto 46px}
+  .group-head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  .group-head h2{font-size:21px;font-weight:900}
+  .group-head .desc{font-size:13px;color:var(--ink2);line-height:1.65;max-width:820px}
+  .group-head .no{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--muted)}
+  .palette{display:flex;gap:8px;align-items:flex-start;margin:12px 0 30px;flex-wrap:wrap;padding-bottom:6px}
+  .sw{width:34px;height:22px;border-radius:7px;border:1px solid rgba(0,0,0,.08);position:relative}
+  .sw span{position:absolute;left:50%;transform:translateX(-50%);top:25px;font-size:8.5px;color:var(--muted);text-align:center;white-space:nowrap}
+  .palette .lab{font-size:11px;color:var(--muted);margin-left:6px}
+  .row{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+  .frame{width:352px}
+  .frame .cap{font-size:12.5px;font-weight:800;margin:0 0 7px 6px;color:var(--ink)}
+  .frame .cap span{font-weight:400;color:var(--muted)}
+  .phone{width:352px;height:806px;border-radius:44px;padding:9px;background:#0B0D12;box-shadow:0 30px 70px -30px rgba(0,0,0,.55);position:relative}
+  .screen{width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .status{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11.5px;font-weight:800;flex:none}
+  .topbar{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex:none}
+  .ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .content{flex:1;overflow:hidden;padding:0 14px 12px;position:relative}
+  .fade{position:absolute;left:0;right:0;bottom:56px;height:60px;pointer-events:none}
+  .nav{height:60px;display:flex;align-items:center;justify-content:space-around;flex:none;position:relative}
+  .nav .it{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px}
+  .nav .ni{font-size:18px}
+
+  /* ── A · 极光玻璃 ───────────────────────────────────────────── */
+  .phone.a{background:#070A12}
+  .a .screen{background:
+      radial-gradient(120% 70% at 18% -8%, #1B2B58 0%, rgba(27,43,88,0) 55%),
+      radial-gradient(90% 55% at 92% 6%, #3A1E56 0%, rgba(58,30,86,0) 52%),
+      radial-gradient(80% 60% at 50% 108%, #0F3B3A 0%, rgba(15,59,58,0) 55%),
+      #080C16;color:#E9EFFF}
+  .a .status{color:#C9D4F0}
+  .a .ic{color:#AEB9D6;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+  .a .brand{font-size:17px;font-weight:900;letter-spacing:.4px;background:linear-gradient(90deg,#7DF3DE,#A78BFA 60%,#F9A8D4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .a .card{background:linear-gradient(155deg,rgba(255,255,255,.085),rgba(255,255,255,.032));border:1px solid rgba(255,255,255,.115);border-radius:24px;padding:14px;margin-bottom:11px;box-shadow:0 26px 50px -26px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.16)}
+  .a .hero{border-radius:26px;padding:18px;margin-bottom:12px;background:linear-gradient(135deg,#1F8E86 0%,#3E5CC8 52%,#7A4BD6 100%);box-shadow:0 30px 60px -24px rgba(62,92,200,.65),inset 0 1px 0 rgba(255,255,255,.35);position:relative;overflow:hidden}
+  .a .hero:after{content:"";position:absolute;right:-40px;top:-70px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),rgba(255,255,255,0) 65%)}
+  .a .hero-label{font-size:12px;color:rgba(255,255,255,.82);display:flex;justify-content:space-between}
+  .a .hero-value{font-size:32px;font-weight:900;letter-spacing:.3px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+  .a .hero-sub{font-size:11.5px;color:rgba(255,255,255,.8)}
+  .a .market-card{margin-top:-4px}
+  .a .page-title{font-size:19px;font-weight:900;display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 11px}
+  .a .muted{color:#93A0BD}
+  .a .link{color:#7DF3DE;font-weight:800;font-size:11.5px}
+  .a .row-line{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+  .a .row-line:last-of-type{border-bottom:none}
+  .a .rlabel{font-size:12.5px;font-weight:800;width:46px;flex:none}
+  .a .rtrack{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.09);margin:0 12px;position:relative;overflow:hidden}
+  .a .rtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+  .a .rvalue{font-size:18px;font-weight:900;width:46px;text-align:right;font-variant-numeric:tabular-nums}
+  .a .pill{font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .a .pill.env{background:rgba(94,234,212,.16);color:#7DF3DE;border:1px solid rgba(94,234,212,.3)}
+  .a .pill.real{background:rgba(251,191,36,.14);color:#FBBF24;border:1px solid rgba(251,191,36,.28)}
+  .a .pill.sent{background:rgba(251,113,133,.15);color:#FDA4AF;border:1px solid rgba(251,113,133,.3)}
+  .a .pill.trend{background:rgba(167,139,250,.16);color:#C4B5FD;border:1px solid rgba(167,139,250,.32)}
+  .a .pill.neutral{background:rgba(255,255,255,.08);color:#C9D4F0;border:1px solid rgba(255,255,255,.12)}
+  .a .sec{display:flex;align-items:center;justify-content:space-between;margin:15px 2px 8px}
+  .a .sec .t{font-size:13px;font-weight:900;display:flex;align-items:center;gap:7px}
+  .a .sec .t i{width:7px;height:7px;border-radius:50%;display:inline-block;box-shadow:0 0 12px currentColor}
+  .a .sec .h{font-size:10px;color:#93A0BD}
+  .a .idx-name{font-size:14.5px;font-weight:900}
+  .a .idx-sub{font-size:10.5px;color:#93A0BD;margin-top:2px}
+  .a .idx-value{font-size:23px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05}
+  .a .idx-chg{font-size:10.5px;font-weight:700;margin-top:2px;text-align:right;color:#AEB9D6}
+  .a .pct-label{display:flex;justify-content:space-between;font-size:10px;color:#93A0BD;margin:9px 0 5px}
+  .a .pct-label b{color:#E9EFFF}
+  .a .track{height:7px;border-radius:99px;background:linear-gradient(90deg,#34D399,#FBBF24 50%,#FB7185 85%,#F43F5E);position:relative}
+  .a .track.inv{background:linear-gradient(90deg,#F43F5E,#FB7185 18%,#FBBF24 55%,#34D399 90%)}
+  .a .track i{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:#0B1020;border:2.5px solid #E9EFFF;transform:translate(-50%,-50%);box-shadow:0 0 14px rgba(255,255,255,.5)}
+  .a .spark{height:30px;width:100%;margin-top:7px;filter:drop-shadow(0 0 8px rgba(125,243,222,.35))}
+  .a .spark svg{width:100%;height:100%;display:block;overflow:visible}
+  .a .note{font-size:10px;color:#93A0BD;margin-top:4px}
+  .a .tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .a .tile{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.12);border-radius:17px;padding:10px 11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+  .a .tile .k{font-size:10px;color:#AEB9D6;display:flex;justify-content:space-between;align-items:center}
+  .a .tile .v{font-size:23px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums}
+  .a .tile .v small{font-size:10px;color:#93A0BD;font-weight:600}
+  .a .tile .s{font-size:9.5px;color:#93A0BD;margin-top:2px}
+  .a .chart-box{height:150px;margin-top:6px}
+  .a .chart-box svg{width:100%;height:100%;display:block}
+  .a .chips{display:flex;gap:6px;margin:6px 0 2px}
+  .a .chip{font-size:10px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#AEB9D6}
+  .a .chip.on{background:rgba(125,243,222,.16);border-color:rgba(125,243,222,.45);color:#7DF3DE;font-weight:800}
+  .a .metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+  .a .metric{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:13px;padding:8px 10px}
+  .a .metric .k{font-size:9.5px;color:#93A0BD}
+  .a .metric .v{font-size:14px;font-weight:900;margin-top:1px;font-variant-numeric:tabular-nums}
+  .a .explain{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:11px 12px;font-size:10.5px;line-height:1.65;color:#AEB9D6}
+  .a .explain b{color:#E9EFFF}
+  .a .nav{background:rgba(10,15,26,.62);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);border-radius:999px;margin:0 14px 12px;height:56px;box-shadow:0 20px 40px -18px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.12)}
+  .a .nav .it{color:#7C88A6}
+  .a .nav .it.on{color:#7DF3DE}
+  .a .nav .it.on .ni{filter:drop-shadow(0 0 8px rgba(125,243,222,.7))}
+  .a .fade{background:linear-gradient(transparent,rgba(8,12,22,.92))}
+
+  /* ── B · 暖纸浮层 ───────────────────────────────────────────── */
+  .phone.b{background:#2A2119}
+  .b .screen{background:
+      radial-gradient(90% 50% at 10% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
+      repeating-linear-gradient(0deg,rgba(120,95,60,.028) 0 1px,transparent 1px 4px),
+      #F2ECDF;color:#1E2330}
+  .b .status{color:#4A4336}
+  .b .ic{color:#5E5646;background:#FFFCF4;border:1px solid #E4D9C6;box-shadow:0 6px 14px -8px rgba(80,60,30,.35)}
+  .b .brand{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:1px;color:#1E2330}
+  .b .card{background:#FFFCF4;border:1px solid #E6DBC8;border-radius:19px;padding:14px;margin-bottom:11px;position:relative;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 10px 22px -14px rgba(80,60,30,.45),0 28px 44px -30px rgba(80,60,30,.3)}
+  .b .card.stack:before{content:"";position:absolute;left:6px;right:6px;bottom:-7px;height:16px;border-radius:0 0 16px 16px;background:#F6EDDD;border:1px solid #E1D4BE;border-top:none;z-index:-1;box-shadow:0 10px 18px -12px rgba(80,60,30,.35)}
+  .b .hero{background:#1E2330;border-radius:22px;padding:18px;margin-bottom:13px;color:#F7F1E4;position:relative;overflow:hidden;box-shadow:0 18px 34px -18px rgba(30,35,48,.75)}
+  .b .hero:before{content:"";position:absolute;left:18px;right:18px;top:0;height:3px;background:linear-gradient(90deg,#B84A36,#C9942F 55%,transparent)}
+  .b .hero:after{content:"";position:absolute;right:-30px;bottom:-50px;width:150px;height:150px;border-radius:50%;border:1px solid rgba(247,241,228,.14)}
+  .b .hero-label{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#C9BFA9;display:flex;justify-content:space-between}
+  .b .hero-value{font-family:var(--serif);font-size:34px;font-weight:700;letter-spacing:.3px;margin:6px 0 3px;font-variant-numeric:tabular-nums}
+  .b .hero-sub{font-size:11px;color:#B9AF9B}
+  .b .page-title{font-family:var(--serif);font-size:21px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 11px}
+  .b .muted{color:#7C7464}
+  .b .link{color:#B84A36;font-weight:800;font-size:11.5px}
+  .b .row-line{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #EDE3D2}
+  .b .row-line:last-of-type{border-bottom:none}
+  .b .rlabel{font-size:12px;font-weight:800;width:46px;flex:none;letter-spacing:.3px}
+  .b .rtrack{flex:1;height:6px;border-radius:99px;background:#EDE4D3;margin:0 12px;position:relative;overflow:hidden}
+  .b .rtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+  .b .rvalue{font-size:18px;font-weight:900;width:46px;text-align:right;font-variant-numeric:tabular-nums}
+  .b .pill{font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:5px;white-space:nowrap;letter-spacing:.3px}
+  .b .pill.env{background:#EAF0EA;color:#4E6B55;border:1px solid #CFDCCF}
+  .b .pill.real{background:#F8EEDC;color:#8D6520;border:1px solid #E8D6B4}
+  .b .pill.sent{background:#F7E6E1;color:#A5432F;border:1px solid #E9C8BF}
+  .b .pill.trend{background:#E9E6F1;color:#544A78;border:1px solid #D3CDE4}
+  .b .pill.neutral{background:#F1EBDD;color:#6E6555;border:1px solid #E3D8C4}
+  .b .sec{display:flex;align-items:center;justify-content:space-between;margin:15px 2px 8px}
+  .b .sec .t{font-size:12px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+  .b .sec .t i{width:14px;height:2px;background:#B84A36;display:inline-block}
+  .b .sec .h{font-size:10px;color:#8B8271}
+  .b .idx-name{font-family:var(--serif);font-size:16px;font-weight:700}
+  .b .idx-sub{font-size:10.5px;color:#8B8271;margin-top:2px}
+  .b .idx-value{font-size:23px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05}
+  .b .idx-chg{font-size:10.5px;font-weight:700;margin-top:2px;text-align:right;color:#7C7464}
+  .b .pct-label{display:flex;justify-content:space-between;font-size:10px;color:#8B8271;margin:9px 0 5px}
+  .b .pct-label b{color:#1E2330}
+  .b .track{height:7px;border-radius:99px;background:linear-gradient(90deg,#6F8F72,#C9A227 52%,#C0503C 86%,#8E2F22);position:relative}
+  .b .track.inv{background:linear-gradient(90deg,#8E2F22,#C0503C 18%,#C9A227 55%,#6F8F72 90%)}
+  .b .track i{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:#FFFCF4;border:2.5px solid #1E2330;transform:translate(-50%,-50%);box-shadow:0 2px 5px rgba(60,45,25,.35)}
+  .b .spark{height:30px;width:100%;margin-top:7px}
+  .b .spark svg{width:100%;height:100%;display:block;overflow:visible}
+  .b .note{font-size:10px;color:#8B8271;margin-top:4px}
+  .b .tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .b .tile{background:#FBF5E9;border:1px solid #E8DDCA;border-radius:14px;padding:10px 11px;box-shadow:inset 0 1px 0 #FFF}
+  .b .tile .k{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:#8B8271;display:flex;justify-content:space-between;align-items:center}
+  .b .tile .v{font-family:var(--serif);font-size:24px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .b .tile .v small{font-size:10px;color:#8B8271;font-family:var(--font);font-weight:600}
+  .b .tile .s{font-size:9.5px;color:#8B8271;margin-top:2px}
+  .b .chart-box{height:150px;margin-top:6px}
+  .b .chart-box svg{width:100%;height:100%;display:block}
+  .b .chips{display:flex;gap:6px;margin:6px 0 2px}
+  .b .chip{font-size:10px;padding:5px 10px;border-radius:4px;background:#FBF5E9;border:1px solid #E3D8C4;color:#7C7464;letter-spacing:.5px}
+  .b .chip.on{background:#1E2330;border-color:#1E2330;color:#F7F1E4;font-weight:800}
+  .b .metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+  .b .metric{background:#FBF5E9;border:1px solid #EDE3D2;border-radius:10px;padding:8px 10px}
+  .b .metric .k{font-size:9.5px;color:#8B8271}
+  .b .metric .v{font-size:14px;font-weight:900;margin-top:1px;font-variant-numeric:tabular-nums}
+  .b .explain{background:#FBF5E9;border-left:2px solid #B84A36;border-radius:0 12px 12px 0;padding:10px 12px;font-size:10.5px;line-height:1.7;color:#6E6555}
+  .b .explain b{color:#1E2330}
+  .b .nav{background:#FFFCF4;border-top:1px solid #E6DBC8;margin:0 0 0;height:60px;box-shadow:0 -12px 24px -18px rgba(80,60,30,.4)}
+  .b .nav .it{color:#8B8271}
+  .b .nav .it.on{color:#B84A36}
+  .b .nav .it.on:after{content:"";width:14px;height:2px;background:#B84A36;border-radius:2px;margin-top:1px}
+  .b .fade{background:linear-gradient(transparent,rgba(242,236,223,.95))}
+
+  /* ── 说明区 ─────────────────────────────────────────────────── */
+  .notes{max-width:1380px;margin:10px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px}
+  .note-block{background:#FFFCF8;border:1px solid var(--hair);border-radius:18px;padding:18px 20px}
+  .note-block h3{font-size:14px;font-weight:900;margin-bottom:8px}
+  .note-block p,.note-block li{font-size:12.5px;color:var(--ink2);line-height:1.8}
+  .note-block ul{padding-left:17px}
+  .note-block table{width:100%;border-collapse:collapse;margin-top:6px}
+  .note-block th,.note-block td{font-size:11.5px;color:var(--ink2);text-align:left;padding:5px 4px;border-bottom:1px solid #E7E1D7;vertical-align:top}
+  .note-block th{color:var(--muted);font-weight:700}
+  .note-block code{background:#F2EEE6;border:1px solid var(--hair);border-radius:5px;padding:1px 5px;font-size:11px}
+  @media (max-width:760px){ body{padding:20px 10px 50px} .phone{transform:scale(.94);transform-origin:top center} }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>盈睿伴 · UI 重设计两套方向</h1>
+  <p class="sub">
+    同样的信息架构（总览 → 市场状态 → 宏观详情），只改变配色、层次、字体与「悬浮」语言，方便直接对比。
+    A 偏夜间行情与科技感，B 偏白天记账与编辑感。两套都不是最终稿，先定方向，再细化组件。
+  </p>
+  <div class="tags">
+    <span class="tag"><b>A</b> 极光玻璃 · 深色优先</span>
+    <span class="tag"><b>B</b> 暖纸浮层 · 浅色优先</span>
+    <span class="tag">两套都保留：红涨绿跌 / 恐慌红绿语义</span>
+    <span class="tag">悬浮 = 层次与光影，不是堆阴影</span>
+  </div>
+</div>
+
+<!-- ═══════════════════ A · 极光玻璃 ═══════════════════ -->
+<div class="group">
+  <div class="group-head">
+    <span class="no">DESIGN A</span>
+    <h2>极光玻璃 · Aurora Glass</h2>
+    <span class="desc">深海军蓝底 + 青绿/紫罗兰极光渐变；半透明磨砂卡片、内高光与色彩辉光；悬浮式底部导航。数据用高饱和但受控的强调色，适合夜间看行情。</span>
+  </div>
+  <div class="palette">
+    <div class="sw" style="background:#080C16"><span>#080C16</span></div>
+    <div class="sw" style="background:#141B2E"><span>#141B2E</span></div>
+    <div class="sw" style="background:#7DF3DE"><span>#7DF3DE</span></div>
+    <div class="sw" style="background:#A78BFA"><span>#A78BFA</span></div>
+    <div class="sw" style="background:#FB7185"><span>#FB7185</span></div>
+    <div class="sw" style="background:#FBBF24"><span>#FBBF24</span></div>
+    <div class="sw" style="background:#E9EFFF"><span>#E9EFFF</span></div>
+    <span class="lab">底 / 卡 / 主 / 辅 / 警示 / 提示 / 文字</span>
+  </div>
+
+  <div class="row">
+    <!-- A1 总览 -->
+    <div class="frame">
+      <p class="cap">A1 总览 <span>· 悬浮入口卡 + 玻璃导航</span></p>
+      <div class="phone a">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+          <div class="topbar"><div class="ic">⚙</div><div class="brand">盈睿伴</div><div class="ic">⟳</div></div>
+          <div class="content">
+            <div class="page-title">总览 <span class="muted" style="font-size:11px;font-weight:600">12 月 4 日</span></div>
+            <div class="hero">
+              <div class="hero-label"><span>总资产净值</span><span>CNY</span></div>
+              <div class="hero-value">¥ 2,846,300</div>
+              <div class="hero-sub">总资产 ¥3,120,000 · 总负债 ¥273,700</div>
+            </div>
+            <div class="card market-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <span style="font-size:12.5px;font-weight:800">市场状态</span>
+                <span class="link">查看全部 ›</span>
+              </div>
+              <div class="row-line"><span class="rlabel">环境</span><span class="rtrack"><i style="width:41%;background:linear-gradient(90deg,#7DF3DE,#3E5CC8)"></i></span><span class="rvalue">41</span><span class="pill env">中性</span></div>
+              <div class="row-line"><span class="rlabel">实体</span><span class="rtrack"><i style="width:32%;background:linear-gradient(90deg,#FBBF24,#FB7185)"></i></span><span class="rvalue">32</span><span class="pill real">偏冷</span></div>
+              <div class="row-line"><span class="rlabel">情绪</span><span class="rtrack"><i style="width:52%;background:linear-gradient(90deg,#A78BFA,#FB7185)"></i></span><span class="rvalue">52</span><span class="pill sent">中性</span></div>
+              <div class="row-line"><span class="rlabel">趋势</span><span class="rtrack"><i style="width:67%;background:linear-gradient(90deg,#A78BFA,#7DF3DE)"></i></span><span class="rvalue">2/3</span><span class="pill trend">分化</span></div>
+              <div style="display:flex;justify-content:space-between;margin-top:8px" class="muted">
+                <span style="font-size:9.5px">更新于 12-03</span><span style="font-size:9.5px">10 个新增 + 6 个情绪指标</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;opacity:.85">
+              <div class="card" style="flex:1;margin:0;padding:12px"><div class="idx-name" style="font-size:12.5px">AI 资产报告</div><div class="idx-sub">7 节结构化长文</div></div>
+              <div class="card" style="flex:1;margin:0;padding:12px"><div class="idx-name" style="font-size:12.5px">AI 持仓分析</div><div class="idx-sub">聚焦问题与建议</div></div>
+            </div>
+          </div>
+          <div class="fade"></div>
+          <div class="nav">
+            <div class="it on"><span class="ni">◉</span><span>总览</span></div>
+            <div class="it"><span class="ni">▤</span><span>资产</span></div>
+            <div class="it"><span class="ni">▣</span><span>订阅</span></div>
+            <div class="it"><span class="ni">◔</span><span>提醒</span></div>
+            <div class="it"><span class="ni">◯</span><span>我的</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- A2 市场状态 -->
+    <div class="frame">
+      <p class="cap">A2 市场状态 <span>· 四层温度 + 发光数据卡</span></p>
+      <div class="phone a">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+          <div class="topbar"><div class="ic">‹</div><div style="font-size:16px;font-weight:900">市场状态</div><div class="ic">⟳</div></div>
+          <div class="content">
+            <div style="display:flex;justify-content:space-between;margin:0 2px 8px" class="muted">
+              <span style="font-size:9.5px">四层视角 · 越高越紧 / 越热 / 越恐慌</span><span style="font-size:9.5px">截至 12-03</span>
+            </div>
+            <div class="card" style="padding:12px;background:linear-gradient(150deg,rgba(125,243,222,.12),rgba(167,139,250,.10))">
+              <div class="tile-grid">
+                <div class="tile"><div class="k"><span>环境</span><span class="pill env">中性</span></div><div class="v">41<small>/100</small></div><div class="s">信用偏松 · 曲线偏平</div></div>
+                <div class="tile"><div class="k"><span>实体</span><span class="pill real">偏冷</span></div><div class="v">32<small>/100</small></div><div class="s">铜金比偏弱 · 算力放缓</div></div>
+                <div class="tile"><div class="k"><span>情绪</span><span class="pill sent">中性</span></div><div class="v">52<small>/100</small></div><div class="s">VIX 中性 · F&amp;G 13</div></div>
+                <div class="tile"><div class="k"><span>趋势</span><span class="pill trend">分化</span></div><div class="v">2/3<small>在线上</small></div><div class="s">SPX +0.5% · BTC −16.9%</div></div>
+              </div>
+            </div>
+            <div class="sec"><span class="t"><i style="background:#7DF3DE;color:#7DF3DE"></i>环境与流动性</span><span class="h">越高 = 越紧</span></div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div><div class="idx-name">期限利差</div><div class="idx-sub">10Y − 2Y · FRED</div></div>
+                <div style="text-align:right"><div class="idx-value">0.21%</div><div class="idx-chg">近 1 年最低</div></div>
+              </div>
+              <div class="pct-label"><span>5 年分位 <b>53%</b></span><span>近 1 年 1%</span></div>
+              <div class="track inv"><i style="left:53%"></i></div>
+              <div class="spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none"><defs><linearGradient id="ag1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DF3DE" stop-opacity=".35"/><stop offset="1" stop-color="#7DF3DE" stop-opacity="0"/></linearGradient></defs><path d="M2,22 L12,18 L22,20 L32,10 L42,12 L52,8 L62,14 L72,9 L82,12 L92,7 L98,9 L98,30 L2,30 Z" fill="url(#ag1)"/><path d="M2,22 L12,18 L22,20 L32,10 L42,12 L52,8 L62,14 L72,9 L82,12 L92,7 L98,9" fill="none" stroke="#7DF3DE" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="note">近 5 年有 541 天倒挂（负值）</div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div><div class="idx-name">信用利差</div><div class="idx-sub">Baa − 10Y · FRED</div></div>
+                <div style="text-align:right"><div class="idx-value">1.56%</div><div class="idx-chg">信用偏松</div></div>
+              </div>
+              <div class="pct-label"><span>5 年分位 <b>21%</b></span><span>近 1 年 31%</span></div>
+              <div class="track"><i style="left:21%"></i></div>
+              <div class="spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none"><defs><linearGradient id="ag2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBBF24" stop-opacity=".32"/><stop offset="1" stop-color="#FBBF24" stop-opacity="0"/></linearGradient></defs><path d="M2,18 L12,20 L22,16 L32,19 L42,13 L52,16 L62,12 L72,15 L82,10 L92,13 L98,11 L98,30 L2,30 Z" fill="url(#ag2)"/><path d="M2,18 L12,20 L22,16 L32,19 L42,13 L52,16 L62,12 L72,15 L82,10 L92,13 L98,11" fill="none" stroke="#FBBF24" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+            </div>
+            <div class="sec"><span class="t"><i style="background:#FBBF24;color:#FBBF24"></i>实体经济</span><span class="h">越高 = 越热</span></div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div><div class="idx-name">算力哈希</div><div class="idx-sub">BTC 全网 · blockchain.info</div></div>
+                <div style="text-align:right"><div class="idx-value">1,053 <span style="font-size:11px;color:#93A0BD">EH/s</span></div><div class="idx-chg">同比 +11.7%</div></div>
+              </div>
+              <div class="pct-label"><span>同比增速 5 年分位 <b>14%</b></span><span>同比 +11.7%</span></div>
+              <div class="track"><i style="left:14%"></i></div>
+              <div class="spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none"><defs><linearGradient id="ag3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A78BFA" stop-opacity=".32"/><stop offset="1" stop-color="#A78BFA" stop-opacity="0"/></linearGradient></defs><path d="M2,16 L12,14 L22,17 L32,11 L42,15 L52,10 L62,13 L72,8 L82,12 L92,6 L98,9 L98,30 L2,30 Z" fill="url(#ag3)"/><path d="M2,16 L12,14 L22,17 L32,11 L42,15 L52,10 L62,13 L72,8 L82,12 L92,6 L98,9" fill="none" stroke="#A78BFA" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="note">水平近 5 年高位，但同比增速处于 5 年 14 分位</div>
+            </div>
+          </div>
+          <div class="fade"></div>
+          <div class="nav">
+            <div class="it on"><span class="ni">◉</span><span>总览</span></div>
+            <div class="it"><span class="ni">▤</span><span>资产</span></div>
+            <div class="it"><span class="ni">▣</span><span>订阅</span></div>
+            <div class="it"><span class="ni">◔</span><span>提醒</span></div>
+            <div class="it"><span class="ni">◯</span><span>我的</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- A3 详情 -->
+    <div class="frame">
+      <p class="cap">A3 宏观详情 <span>· 发光走势 + 玻璃统计块</span></p>
+      <div class="phone a">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+          <div class="topbar"><div class="ic">‹</div><div style="font-size:16px;font-weight:900">期限利差</div><div class="ic">⟳</div></div>
+          <div class="content">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div><div class="idx-name">10Y − 2Y 期限利差</div><div class="idx-sub">美债 · FRED · 1976 年起</div></div>
+                <span class="pill sent">接近一年最平</span>
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:10px;margin-top:10px">
+                <div class="idx-value" style="font-size:36px">0.21<span style="font-size:14px">%</span></div>
+                <div class="idx-sub" style="padding-bottom:5px">5 年 53 分位 · 近 1 年 1 分位</div>
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:12px;font-weight:800;margin-bottom:6px">当前处于历史什么位置？</div>
+              <div class="pct-label"><span>近 1 年</span><span><b>1%</b> 分位</span></div>
+              <div class="track inv"><i style="left:1%"></i></div>
+              <div class="pct-label"><span>近 5 年</span><span><b>53%</b> 分位</span></div>
+              <div class="track inv"><i style="left:53%"></i></div>
+              <div class="pct-label"><span>全历史</span><span><b>52%</b> 分位</span></div>
+              <div class="track inv"><i style="left:52%"></i></div>
+              <div class="note" style="margin-top:8px">近 5 年有 541 天处于倒挂（负值）。倒挂历史上常领先衰退 6–18 个月，但不是精确择时信号。</div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:12px;font-weight:800">历史走势</span><span class="link">5 年</span></div>
+              <div class="chips"><span class="chip">1Y</span><span class="chip on">5Y</span><span class="chip">全部</span></div>
+              <div class="chart-box">
+                <svg viewBox="0 0 300 150" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="aChart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DF3DE" stop-opacity=".28"/><stop offset="1" stop-color="#7DF3DE" stop-opacity="0"/></linearGradient>
+                    <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                  </defs>
+                  <rect x="34" y="82" width="256" height="46" fill="rgba(251,113,133,.16)"/>
+                  <line x1="34" y1="82" x2="290" y2="82" stroke="rgba(251,113,133,.75)" stroke-width="1.2"/>
+                  <g stroke="rgba(255,255,255,.08)" stroke-dasharray="3 5">
+                    <line x1="34" y1="34" x2="290" y2="34"/><line x1="34" y1="58" x2="290" y2="58"/><line x1="34" y1="106" x2="290" y2="106"/>
+                  </g>
+                  <path d="M34,36 L58,40 L82,46 L106,52 L130,68 L154,76 L178,84 L202,70 L226,60 L250,48 L274,44 L290,46 L290,128 L34,128 Z" fill="url(#aChart)"/>
+                  <path d="M34,36 L58,40 L82,46 L106,52 L130,68 L154,76 L178,84 L202,70 L226,60 L250,48 L274,44 L290,46" fill="none" stroke="#7DF3DE" stroke-width="2.2" stroke-linejoin="round" filter="url(#glow)"/>
+                  <circle cx="290" cy="46" r="4" fill="#7DF3DE"/>
+                  <text x="34" y="140" fill="#93A0BD" font-size="8">2021-12</text><text x="150" y="140" fill="#93A0BD" font-size="8">2024-06</text><text x="262" y="140" fill="#93A0BD" font-size="8">2026-12</text>
+                </svg>
+              </div>
+              <div class="note">红色区域 = 倒挂（利差为负）· 点击 / 拖动可查看具体日期数值</div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:7px"><b>5 年统计</b><span class="muted">1,256 个交易日</span></div>
+              <div class="metrics">
+                <div class="metric"><div class="k">区间最高</div><div class="v">+0.89%</div></div>
+                <div class="metric"><div class="k">区间最低</div><div class="v">−1.08%</div></div>
+                <div class="metric"><div class="k">区间均值</div><div class="v">+0.03%</div></div>
+                <div class="metric"><div class="k">倒挂天数</div><div class="v">541</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="fade"></div>
+          <div class="nav">
+            <div class="it on"><span class="ni">◉</span><span>总览</span></div>
+            <div class="it"><span class="ni">▤</span><span>资产</span></div>
+            <div class="it"><span class="ni">▣</span><span>订阅</span></div>
+            <div class="it"><span class="ni">◔</span><span>提醒</span></div>
+            <div class="it"><span class="ni">◯</span><span>我的</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ B · 暖纸浮层 ═══════════════════ -->
+<div class="group">
+  <div class="group-head">
+    <span class="no">DESIGN B</span>
+    <h2>暖纸浮层 · Warm Paper</h2>
+    <span class="desc">暖米纸底 + 象牙卡片；层次靠「纸叠纸」的错位阴影与细线，而不是发光；衬线标题 + 无衬线数字，强调可读性与编辑感。适合白天记账、长时间阅读。</span>
+  </div>
+  <div class="palette">
+    <div class="sw" style="background:#F2ECDF"><span>#F2ECDF</span></div>
+    <div class="sw" style="background:#FFFCF4"><span>#FFFCF4</span></div>
+    <div class="sw" style="background:#1E2330"><span>#1E2330</span></div>
+    <div class="sw" style="background:#B84A36"><span>#B84A36</span></div>
+    <div class="sw" style="background:#5B7A61"><span>#5B7A61</span></div>
+    <div class="sw" style="background:#C9942F"><span>#C9942F</span></div>
+    <div class="sw" style="background:#E6DBC8"><span>#E6DBC8</span></div>
+    <span class="lab">纸底 / 卡 / 墨 / 朱 / 苔 / 芥 / 线</span>
+  </div>
+
+  <div class="row">
+    <!-- B1 总览 -->
+    <div class="frame">
+      <p class="cap">B1 总览 <span>· 纸叠入口卡 + 墨色 hero</span></p>
+      <div class="phone b">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+          <div class="topbar"><div class="ic">⚙</div><div class="brand">盈睿伴</div><div class="ic">⟳</div></div>
+          <div class="content">
+            <div class="page-title">总览 <span class="muted" style="font-size:11px;font-weight:600">12 月 4 日</span></div>
+            <div class="hero">
+              <div class="hero-label"><span>总资产净值</span><span>CNY</span></div>
+              <div class="hero-value">¥ 2,846,300</div>
+              <div class="hero-sub">总资产 ¥3,120,000 · 总负债 ¥273,700</div>
+            </div>
+            <div class="card stack">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <span style="font-size:12.5px;font-weight:900;letter-spacing:.3px">市场状态</span>
+                <span class="link">查看全部 ›</span>
+              </div>
+              <div class="row-line"><span class="rlabel">环境</span><span class="rtrack"><i style="width:41%;background:#5B7A61"></i></span><span class="rvalue">41</span><span class="pill env">中性</span></div>
+              <div class="row-line"><span class="rlabel">实体</span><span class="rtrack"><i style="width:32%;background:#C9942F"></i></span><span class="rvalue">32</span><span class="pill real">偏冷</span></div>
+              <div class="row-line"><span class="rlabel">情绪</span><span class="rtrack"><i style="width:52%;background:#B84A36"></i></span><span class="rvalue">52</span><span class="pill sent">中性</span></div>
+              <div class="row-line"><span class="rlabel">趋势</span><span class="rtrack"><i style="width:67%;background:#544A78"></i></span><span class="rvalue">2/3</span><span class="pill trend">分化</span></div>
+              <div style="display:flex;justify-content:space-between;margin-top:8px" class="muted">
+                <span style="font-size:9.5px">更新于 12-03</span><span style="font-size:9.5px">10 个新增 + 6 个情绪指标</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;opacity:.9">
+              <div class="card" style="flex:1;margin:0;padding:12px"><div class="idx-name" style="font-size:12.5px">AI 资产报告</div><div class="idx-sub">7 节结构化长文</div></div>
+              <div class="card" style="flex:1;margin:0;padding:12px"><div class="idx-name" style="font-size:12.5px">AI 持仓分析</div><div class="idx-sub">聚焦问题与建议</div></div>
+            </div>
+          </div>
+          <div class="fade"></div>
+          <div class="nav">
+            <div class="it on"><span class="ni">◉</span><span>总览</span></div>
+            <div class="it"><span class="ni">▤</span><span>资产</span></div>
+            <div class="it"><span class="ni">▣</span><span>订阅</span></div>
+            <div class="it"><span class="ni">◔</span><span>提醒</span></div>
+            <div class="it"><span class="ni">◯</span><span>我的</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- B2 市场状态 -->
+    <div class="frame">
+      <p class="cap">B2 市场状态 <span>· 四象限 + 纸卡指标</span></p>
+      <div class="phone b">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+          <div class="topbar"><div class="ic">‹</div><div style="font-family:var(--serif);font-size:18px;font-weight:700">市场状态</div><div class="ic">⟳</div></div>
+          <div class="content">
+            <div style="display:flex;justify-content:space-between;margin:0 2px 8px" class="muted">
+              <span style="font-size:9.5px">四层视角 · 越高越紧 / 越热 / 越恐慌</span><span style="font-size:9.5px">截至 12-03</span>
+            </div>
+            <div class="card" style="padding:12px">
+              <div class="tile-grid">
+                <div class="tile"><div class="k"><span>环境</span><span class="pill env">中性</span></div><div class="v">41<small>/100</small></div><div class="s">信用偏松 · 曲线偏平</div></div>
+                <div class="tile"><div class="k"><span>实体</span><span class="pill real">偏冷</span></div><div class="v">32<small>/100</small></div><div class="s">铜金比偏弱 · 算力放缓</div></div>
+                <div class="tile"><div class="k"><span>情绪</span><span class="pill sent">中性</span></div><div class="v">52<small>/100</small></div><div class="s">VIX 中性 · F&amp;G 13</div></div>
+                <div class="tile"><div class="k"><span>趋势</span><span class="pill trend">分化</span></div><div class="v">2/3<small>在线上</small></div><div class="s">SPX +0.5% · BTC −16.9%</div></div>
+              </div>
+            </div>
+            <div class="sec"><span class="t"><i></i>环境与流动性</span><span class="h">越高 = 越紧</span></div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div><div class="idx-name">期限利差</div><div class="idx-sub">10Y − 2Y · FRED</div></div>
+                <div style="text-align:right"><div class="idx-value">0.21%</div><div class="idx-chg">近 1 年最低</div></div>
+              </div>
+              <div class="pct-label"><span>5 年分位 <b>53%</b></span><span>近 1 年 1%</span></div>
+              <div class="track inv"><i style="left:53%"></i></div>
+              <div class="spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B7A61" stop-opacity=".28"/><stop offset="1" stop-color="#5B7A61" stop-opacity="0"/></linearGradient></defs><path d="M2,22 L12,18 L22,20 L32,10 L42,12 L52,8 L62,14 L72,9 L82,12 L92,7 L98,9 L98,30 L2,30 Z" fill="url(#bg1)"/><path d="M2,22 L12,18 L22,20 L32,10 L42,12 L52,8 L62,14 L72,9 L82,12 L92,7 L98,9" fill="none" stroke="#5B7A61" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="note">近 5 年有 541 天倒挂（负值）</div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div><div class="idx-name">信用利差</div><div class="idx-sub">Baa − 10Y · FRED</div></div>
+                <div style="text-align:right"><div class="idx-value">1.56%</div><div class="idx-chg">信用偏松</div></div>
+              </div>
+              <div class="pct-label"><span>5 年分位 <b>21%</b></span><span>近 1 年 31%</span></div>
+              <div class="track"><i style="left:21%"></i></div>
+              <div class="spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none"><defs><linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9942F" stop-opacity=".28"/><stop offset="1" stop-color="#C9942F" stop-opacity="0"/></linearGradient></defs><path d="M2,18 L12,20 L22,16 L32,19 L42,13 L52,16 L62,12 L72,15 L82,10 L92,13 L98,11 L98,30 L2,30 Z" fill="url(#bg2)"/><path d="M2,18 L12,20 L22,16 L32,19 L42,13 L52,16 L62,12 L72,15 L82,10 L92,13 L98,11" fill="none" stroke="#C9942F" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+            </div>
+            <div class="sec"><span class="t"><i></i>实体经济</span><span class="h">越高 = 越热</span></div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div><div class="idx-name">算力哈希</div><div class="idx-sub">BTC 全网 · blockchain.info</div></div>
+                <div style="text-align:right"><div class="idx-value">1,053 <span style="font-size:11px;color:#8B8271">EH/s</span></div><div class="idx-chg">同比 +11.7%</div></div>
+              </div>
+              <div class="pct-label"><span>同比增速 5 年分位 <b>14%</b></span><span>同比 +11.7%</span></div>
+              <div class="track"><i style="left:14%"></i></div>
+              <div class="spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none"><defs><linearGradient id="bg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#544A78" stop-opacity=".26"/><stop offset="1" stop-color="#544A78" stop-opacity="0"/></linearGradient></defs><path d="M2,16 L12,14 L22,17 L32,11 L42,15 L52,10 L62,13 L72,8 L82,12 L92,6 L98,9 L98,30 L2,30 Z" fill="url(#bg3)"/><path d="M2,16 L12,14 L22,17 L32,11 L42,15 L52,10 L62,13 L72,8 L82,12 L92,6 L98,9" fill="none" stroke="#544A78" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="note">水平近 5 年高位，但同比增速处于 5 年 14 分位</div>
+            </div>
+          </div>
+          <div class="fade"></div>
+          <div class="nav">
+            <div class="it on"><span class="ni">◉</span><span>总览</span></div>
+            <div class="it"><span class="ni">▤</span><span>资产</span></div>
+            <div class="it"><span class="ni">▣</span><span>订阅</span></div>
+            <div class="it"><span class="ni">◔</span><span>提醒</span></div>
+            <div class="it"><span class="ni">◯</span><span>我的</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- B3 详情 -->
+    <div class="frame">
+      <p class="cap">B3 宏观详情 <span>· 墨线走势 + 纸质统计</span></p>
+      <div class="phone b">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>▮▮▮ ⌁ ▰</span></div>
+          <div class="topbar"><div class="ic">‹</div><div style="font-family:var(--serif);font-size:18px;font-weight:700">期限利差</div><div class="ic">⟳</div></div>
+          <div class="content">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div><div class="idx-name">10Y − 2Y 期限利差</div><div class="idx-sub">美债 · FRED · 1976 年起</div></div>
+                <span class="pill sent">接近一年最平</span>
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:10px;margin-top:10px">
+                <div class="idx-value" style="font-size:38px;font-family:var(--serif);font-weight:700">0.21<span style="font-size:14px">%</span></div>
+                <div class="idx-sub" style="padding-bottom:5px">5 年 53 分位 · 近 1 年 1 分位</div>
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:12px;font-weight:900;margin-bottom:6px">当前处于历史什么位置？</div>
+              <div class="pct-label"><span>近 1 年</span><span><b>1%</b> 分位</span></div>
+              <div class="track inv"><i style="left:1%"></i></div>
+              <div class="pct-label"><span>近 5 年</span><span><b>53%</b> 分位</span></div>
+              <div class="track inv"><i style="left:53%"></i></div>
+              <div class="pct-label"><span>全历史</span><span><b>52%</b> 分位</span></div>
+              <div class="track inv"><i style="left:52%"></i></div>
+              <div class="note" style="margin-top:8px">近 5 年有 541 天处于倒挂（负值）。倒挂历史上常领先衰退 6–18 个月，但不是精确择时信号。</div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:12px;font-weight:900">历史走势</span><span class="link">5 年</span></div>
+              <div class="chips"><span class="chip">1Y</span><span class="chip on">5Y</span><span class="chip">全部</span></div>
+              <div class="chart-box">
+                <svg viewBox="0 0 300 150" preserveAspectRatio="none">
+                  <defs><linearGradient id="bChart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E2330" stop-opacity=".14"/><stop offset="1" stop-color="#1E2330" stop-opacity="0"/></linearGradient></defs>
+                  <rect x="34" y="82" width="256" height="46" fill="rgba(184,74,54,.08)"/>
+                  <line x1="34" y1="82" x2="290" y2="82" stroke="#B84A36" stroke-width="1.2" stroke-dasharray="5 4"/>
+                  <g stroke="rgba(30,35,48,.10)" stroke-dasharray="2 5">
+                    <line x1="34" y1="34" x2="290" y2="34"/><line x1="34" y1="58" x2="290" y2="58"/><line x1="34" y1="106" x2="290" y2="106"/>
+                  </g>
+                  <path d="M34,36 L58,40 L82,46 L106,52 L130,68 L154,76 L178,84 L202,70 L226,60 L250,48 L274,44 L290,46 L290,128 L34,128 Z" fill="url(#bChart)"/>
+                  <path d="M34,36 L58,40 L82,46 L106,52 L130,68 L154,76 L178,84 L202,70 L226,60 L250,48 L274,44 L290,46" fill="none" stroke="#1E2330" stroke-width="2" stroke-linejoin="round"/>
+                  <circle cx="290" cy="46" r="3.6" fill="#FFFCF4" stroke="#1E2330" stroke-width="2"/>
+                  <text x="34" y="140" fill="#8B8271" font-size="8">2021-12</text><text x="150" y="140" fill="#8B8271" font-size="8">2024-06</text><text x="262" y="140" fill="#8B8271" font-size="8">2026-12</text>
+                </svg>
+              </div>
+              <div class="note">红色虚线与浅红区域 = 倒挂（利差为负）</div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:7px"><b>5 年统计</b><span class="muted">1,256 个交易日</span></div>
+              <div class="metrics">
+                <div class="metric"><div class="k">区间最高</div><div class="v">+0.89%</div></div>
+                <div class="metric"><div class="k">区间最低</div><div class="v">−1.08%</div></div>
+                <div class="metric"><div class="k">区间均值</div><div class="v">+0.03%</div></div>
+                <div class="metric"><div class="k">倒挂天数</div><div class="v">541</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="fade"></div>
+          <div class="nav">
+            <div class="it on"><span class="ni">◉</span><span>总览</span></div>
+            <div class="it"><span class="ni">▤</span><span>资产</span></div>
+            <div class="it"><span class="ni">▣</span><span>订阅</span></div>
+            <div class="it"><span class="ni">◔</span><span>提醒</span></div>
+            <div class="it"><span class="ni">◯</span><span>我的</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note-block">
+    <h3>两套的差别</h3>
+    <table>
+      <tr><th></th><th>A 极光玻璃</th><th>B 暖纸浮层</th></tr>
+      <tr><td>气质</td><td>夜间、科技、行情终端</td><td>白天、纸感、编辑/账簿</td></tr>
+      <tr><td>层次手段</td><td>半透明、内高光、色彩辉光</td><td>纸叠错位、细线、硬边阴影</td></tr>
+      <tr><td>主色</td><td>青绿 + 紫罗兰 + 玫红</td><td>墨黑 + 朱红 + 苔绿 + 芥黄</td></tr>
+      <tr><td>字体</td><td>无衬线、紧字距、重数字</td><td>衬线标题 + 无衬线数字</td></tr>
+      <tr><td>导航</td><td>悬浮胶囊，发光激活</td><td>纸面 dock，朱红下划线</td></tr>
+      <tr><td>风险</td><td>浅色模式需另调；真机 blur 性能</td><td>深色模式需另做「深炭纸」；冲击力弱</td></tr>
+    </table>
+  </div>
+
+  <div class="note-block">
+    <h3>「悬浮」怎么落地</h3>
+    <ul>
+      <li><b>A</b>：卡片用「半透明渐变 + 1px 内高光 + 大范围软阴影」三层叠加；底部导航脱离页面、悬浮 12dp；hero 卡片压住下方卡片 4–8dp。Android 上<b>不要用实时 blur</b>，用半透明纯色 + 径向渐变模拟，帧率更稳。</li>
+      <li><b>B</b>：卡片下方叠一张错位 4–6dp 的「纸背」；阴影分两层（贴地 1px 硬阴影 + 远距离软阴影）；区块标题用短横线而不是色块。</li>
+      <li>两套都保留现有语义色：红涨绿跌、恐慌红绿、四层各自的层色；不改变数据含义。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>实现影响</h3>
+    <ul>
+      <li>只改主题 token 与卡片/导航组件，<b>数据层、ViewModel、图表逻辑不动</b>。</li>
+      <li>需要新增一组 <code>SurfaceTokens</code>（卡片底色/描边/阴影/圆角）和可选的 <code>Shapes</code>；现有 <code>SemanticColors</code> 继续负责数据色。</li>
+      <li>A 需要为浅色模式单独出一套「浅玻璃」，B 需要为深色模式出一套「深炭纸」；两套都不是自动反色。</li>
+      <li>预计 1 个 UI 批次；先改总览、市场状态、详情三页，再逐步覆盖资产/订阅/提醒。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>需要你定</h3>
+    <ul>
+      <li>选 <b>A</b>、<b>B</b>，还是「A 的行情页 + B 的记账页」混合？</li>
+      <li>底部导航要不要悬浮（A 是，B 不是）？</li>
+      <li>数字用无衬线（A）还是衬线（B）？衬线更像刊物，但小字号可读性略低。</li>
+      <li>两套都要深浅双模式，还是先做一套主模式、另一套后补？</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>

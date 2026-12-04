@@ -14,6 +14,7 @@ import com.yingjing.pfa.R
  * - [BLUE] 霁蓝：霁青蓝主色 + 天青辅，冷静克制。
  * - [GREEN] 松石：松石绿主色 + 浅艾辅，清润克制。
  * - [ORANGE] 琥珀：琥珀橙主色 + 浅驼辅，温润克制。
+ * - [PAPER] 暖纸：墨黑主色 + 朱红辅，配合全局暖纸表面与衬线数字（B 方案基底）。
  *
  * [labelRes] 供设置页渲染选项名称。
  */
@@ -21,7 +22,8 @@ enum class AppTheme(val id: String, @StringRes val labelRes: Int) {
     VIOLET("violet", R.string.theme_violet),
     BLUE("blue", R.string.theme_blue),
     GREEN("green", R.string.theme_green),
-    ORANGE("orange", R.string.theme_orange);
+    ORANGE("orange", R.string.theme_orange),
+    PAPER("paper", R.string.theme_paper);
 
     companion object {
         // 旧版 id（morandi/celadon/ink）已下线，映射到最接近的新主题，避免已存偏好被丢回默认。
@@ -31,8 +33,8 @@ enum class AppTheme(val id: String, @StringRes val labelRes: Int) {
             "ink" to VIOLET,
         )
 
-        /** 按已保存的 id 查找；null 或未知 → 默认紫晶。旧 id 经 [legacyAliases] 映射。 */
+        /** 按已保存的 id 查找；null 或未知 → 默认暖纸。旧 id 经 [legacyAliases] 映射。 */
         fun fromId(id: String?): AppTheme =
-            entries.firstOrNull { it.id == id } ?: legacyAliases[id] ?: VIOLET
+            entries.firstOrNull { it.id == id } ?: legacyAliases[id] ?: PAPER
     }
 }

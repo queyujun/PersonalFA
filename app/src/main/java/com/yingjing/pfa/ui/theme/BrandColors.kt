@@ -85,10 +85,26 @@ private val OrangeDark = BrandColors(
     pageBackground = Color(0xFF14100C),
 )
 
+
+// ── 暖纸：墨黑 / 朱红 ───────────────────────────────────────────────────────
+private val PaperBrandLight = BrandColors(
+    primary = Color(0xFFB84A36),
+    gradientStart = Color(0xFF1E2330),
+    gradientEnd = Color(0xFFB84A36),
+    pageBackground = Color(0xFFF2ECDF),
+)
+private val PaperBrandDark = BrandColors(
+    primary = Color(0xFFE08A75),
+    gradientStart = Color(0xFF2A2119),
+    gradientEnd = Color(0xFF5A342A),
+    pageBackground = Color(0xFF14110D),
+)
+
 /** 按主题 + 系统深浅解析品牌色。 */
 fun brandColorsFor(theme: AppTheme, darkTheme: Boolean): BrandColors = when (theme) {
     AppTheme.VIOLET -> if (darkTheme) VioletDark else VioletLight
     AppTheme.BLUE -> if (darkTheme) BlueDark else BlueLight
     AppTheme.GREEN -> if (darkTheme) GreenDark else GreenLight
     AppTheme.ORANGE -> if (darkTheme) OrangeDark else OrangeLight
+    AppTheme.PAPER -> if (darkTheme) PaperBrandDark else PaperBrandLight
 }

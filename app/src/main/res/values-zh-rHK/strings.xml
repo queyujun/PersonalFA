@@ -326,6 +326,7 @@
     <string name="theme_violet">紫晶</string>
     <string name="theme_blue">霽藍</string>
     <string name="theme_green">松石</string>
+    <string name="theme_paper">暖紙</string>
     <string name="theme_orange">琥珀</string>
     <string name="status_theme_updated">✓ 主題已切換</string>
 
@@ -747,4 +748,115 @@
     <string name="fear_range_all">全部</string>
     <string name="cd_fear_refresh">刷新恐慌指數</string>
     <string name="cd_fear_open_detail">查看 %1$s 詳情</string>
+
+    <!-- 市場狀態四層儀表板 -->
+    <string name="mkt_title">市場狀態</string>
+    <string name="mkt_entry_title">市場狀態</string>
+    <string name="mkt_entry_more">查看全部 ›</string>
+    <string name="mkt_entry_count">%1$d 個新增 + %2$d 個情緒指標</string>
+    <string name="mkt_entry_empty">點按載入利率、信用、銅金比、糧食、算力與情緒指標。</string>
+    <string name="mkt_header_hint">四層視角 · 越高越緊 / 越熱 / 越恐慌</string>
+    <string name="mkt_indicator_total">%1$d 個指標</string>
+    <string name="mkt_layer_env">環境與流動性</string>
+    <string name="mkt_layer_env_short">環境</string>
+    <string name="mkt_layer_env_hint">越高 = 越緊</string>
+    <string name="mkt_layer_real">實體經濟</string>
+    <string name="mkt_layer_real_short">實體</string>
+    <string name="mkt_layer_real_hint">越高 = 越熱</string>
+    <string name="mkt_layer_sent">人心與情緒</string>
+    <string name="mkt_layer_sent_short">情緒</string>
+    <string name="mkt_layer_sent_hint">越高 = 越恐慌</string>
+    <string name="mkt_layer_trend">結構與趨勢</string>
+    <string name="mkt_layer_trend_short">趨勢</string>
+    <string name="mkt_layer_trend_hint">相對 200 日均線</string>
+    <string name="mkt_state_env_very_low">寬鬆</string>
+    <string name="mkt_state_env_low">偏鬆</string>
+    <string name="mkt_state_env_neutral">中性</string>
+    <string name="mkt_state_env_high">偏緊</string>
+    <string name="mkt_state_env_very_high">緊縮</string>
+    <string name="mkt_state_real_very_low">收縮</string>
+    <string name="mkt_state_real_low">偏冷</string>
+    <string name="mkt_state_real_neutral">中性</string>
+    <string name="mkt_state_real_high">偏熱</string>
+    <string name="mkt_state_real_very_high">過熱</string>
+    <string name="mkt_state_trend_up">上行</string>
+    <string name="mkt_state_trend_down">下行</string>
+    <string name="mkt_state_trend_mixed">分化</string>
+    <string name="mkt_trend_above">%1$d/%2$d 在線上</string>
+    <string name="mkt_trend_no_score">趨勢層只顯示位置，不合成 0–100 分。</string>
+    <string name="mkt_pct_5y">5 年分位 %1$s%%</string>
+    <string name="mkt_pct_1y_right">近 1 年 %1$s%%</string>
+    <string name="mkt_pct_yoy_5y">同比增速 5 年分位 %1$s%%</string>
+    <string name="mkt_yoy">按年 %1$s</string>
+    <string name="mkt_position">位置 %1$s</string>
+    <string name="mkt_samples">樣本 %1$d/%2$d · 不構成投資建議</string>
+    <string name="mkt_source_footer">數據：FRED（日/週）· CBOE（日）· 新浪國際期貨（日，2016-12 起）· blockchain.info（日）· 本機緩存</string>
+    <string name="mkt_refresh_done">市場數據已更新</string>
+    <string name="mkt_refresh_partial">部分數據源更新失敗：%1$s</string>
+    <string name="mkt_refresh_failed">更新失敗，顯示的是本機緩存。</string>
+    <string name="mkt_refresh_skipped">已是最新</string>
+    <string name="mkt_loading_first">首次獲取歷史數據中…</string>
+    <string name="mkt_empty_body">暫時無法連接數據源，請檢查網絡後重試。</string>
+    <string name="mkt_stale_badge">更新失敗</string>
+    <string name="mkt_inversion_days">近 5 年有 %1$d 天倒掛（負值）</string>
+    <string name="mkt_since">%1$s 起</string>
+    <string name="mkt_window_5y">近 5 年</string>
+    <string name="mkt_window_1y">近 1 年</string>
+    <string name="mkt_window_all">全歷史</string>
+    <string name="mkt_range_y1">1年</string>
+    <string name="mkt_range_y5">5年</string>
+    <string name="mkt_range_all">全部</string>
+    <string name="mkt_stats_title">區間統計</string>
+    <string name="mkt_stat_count">%1$d 個數據點</string>
+    <string name="mkt_stat_current">目前</string>
+    <string name="mkt_ref_zero">紅色區域 = 低於 0</string>
+    <string name="mkt_ref_base">虛線 = 基期 100</string>
+    <string name="mkt_ref_one">虛線 = 1.0（近月高於遠月 = 急性恐慌）</string>
+    <string name="mkt_components">分項（近 1 年）</string>
+    <string name="mkt_overlay_cg">疊加 倫銅 / 紐約金（雙軸）</string>
+    <string name="mkt_explain_title">如何解讀</string>
+    <string name="mkt_disclaimer">這些指標描述環境，不預測市場；不構成投資建議。</string>
+    <string name="mi_unit_pct">%</string>
+    <string name="mi_unit_ehs">EH/s</string>
+    <string name="mi_src_fred_daily">數據來源：FRED（日頻，延遲 1–2 天）</string>
+    <string name="mi_src_fred_weekly">數據來源：FRED（週頻）</string>
+    <string name="mi_src_sina_futures">數據來源：新浪國際期貨日 K（連續合約，2016-12 起；換月有跳空，不適合精確收益）</string>
+    <string name="mi_src_blockchain">數據來源：blockchain.info（日頻）</string>
+    <string name="mi_src_cboe">數據來源：CBOE（日收市）</string>
+    <string name="mi_src_local">由本機已緩存價格計算 · 不產生新網絡請求</string>
+    <string name="mi_term_name">期限利差</string>
+    <string name="mi_term_sub">10Y − 2Y · FRED</string>
+    <string name="mi_term_explain">利差下降 = 長端相對短端走低，通常代表增長預期轉弱或減息預期升溫；負值（倒掛）是經典的衰退前兆，但不是精確擇時信號。建議與「高收益債利差」一起看：曲線平 + 信用闊 = 環境偏緊。</string>
+    <string name="mi_hy_name">信用利差</string>
+    <string name="mi_hy_sub">穆迪 Baa − 10Y · FRED</string>
+    <string name="mi_hy_explain">投資級下沿公司債相對 10 年美債的額外收益。利差走闊 = 信用壓力上升，常領先於股市波動。這裏用 Baa − 10Y（1986 年起），而不是高收益債利差——後者在 FRED 只提供最近 3 年，無法計算 5 年分位。</string>
+    <string name="mi_nfci_name">金融條件</string>
+    <string name="mi_nfci_sub">芝加哥聯儲 NFCI · 週頻</string>
+    <string name="mi_nfci_explain">綜合 100 多項風險、信用、槓桿指標。正值 = 比歷史均值偏緊，負值 = 偏鬆。每週更新。</string>
+    <string name="mi_cg_name">銅金比</string>
+    <string name="mi_cg_sub">倫銅 ÷ 紐約金 · 日線</string>
+    <string name="mi_cg_explain">銅代表實體需求（電網、地產、製造），金代表避險。比值上行 = 世界在「幹活」、風險偏好回升；下行 = 錢在躲。</string>
+    <string name="mi_food_name">糧食籃子</string>
+    <string name="mi_food_sub">大豆 / 粟米 / 小麥等權 · 基期 2016-12 = 100</string>
+    <string name="mi_food_explain">糧食上漲通常意味着通脹壓力，以及新興市場的輸入型壓力；下跌則代表供給寬鬆或需求走弱。等權籃子對單一品種的天氣衝擊有一定平滑作用。</string>
+    <string name="mi_food_soy">大豆</string>
+    <string name="mi_food_corn">粟米</string>
+    <string name="mi_food_wheat">小麥</string>
+    <string name="mi_hash_name">算力哈希</string>
+    <string name="mi_hash_sub">BTC 全網 · blockchain.info</string>
+    <string name="mi_hash_explain">比特幣網絡的總算力，是全球算力與電力投入的硬核代理，可公開驗證。絕對值幾乎每年創新高，因此看按年增速比看絕對水平更有意義。</string>
+    <string name="mi_hash_note">水平近 5 年高位；按年增速處於 5 年 %1$s%% 分位</string>
+    <string name="mi_vt_name">VIX 期限結構</string>
+    <string name="mi_vt_sub">近月 ÷ 3 個月 · CBOE</string>
+    <string name="mi_vt_explain">高於 1.0 = 近月恐慌超過 3 個月遠月（倒掛），常見於急跌期間；低於 1.0（升水）是常態、較平靜。</string>
+    <string name="mi_spx_trend_name">標普 500 距 200 日線</string>
+    <string name="mi_btc_trend_name">比特幣距 200 日線</string>
+    <string name="mi_hash_trend_name">算力距 200 日線</string>
+    <string name="mi_trend_sub">相對 200 日均線偏離 · 本機計算</string>
+    <string name="mi_trend_explain">0 以上 = 在 200 日均線上方。偏離度的分位不等於趨勢強弱：貼近均線可能是健康回踩，也可能是動能耗盡，所以這一層只顯示位置。</string>
+    <string name="cd_mkt_refresh">刷新市場數據</string>
+    <string name="cd_mkt_open">查看 %1$s 詳情</string>
+    <string name="mi_cg_copper">倫銅</string>
+    <string name="mi_cg_gold">紐約金</string>
+    <string name="mkt_refresh_partial_count">部分數據源更新失敗（%1$d 個）</string>
 </resources>

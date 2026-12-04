@@ -104,6 +104,71 @@ object MarketSeriesParsers {
         }.normalized()
     }
 
+    /**
+     * FRED CSV 的**有符号**版本：保留负值与 0（期限利差、NFCI 均可能为负）。
+     * 空值 / `.` / 非有限数仍跳过。
+     */
+    fun parseFredCsvSigned(body: String): List<SeriesPoint> =
+        body.lineSequence()
+            .drop(1)
+            .mapNotNull { line ->
+                val cols = line.trim().split(',')
+                if (cols.size < 2) return@mapNotNull null
+                val day = parseDate(cols[0].trim(), DateTimeFormatter.ISO_LOCAL_DATE) ?: return@mapNotNull null
+                val value = cols[1].trim().toDoubleOrNull() ?: return@mapNotNull null
+                if (!value.isFinite()) return@mapNotNull null
+                SeriesPoint(day, value)
+            }
+            .toList()
+            .normalized()
+
+    /**
+     * 新浪国际期货日 K（JSONP）：前缀注释 + `var _=([{"date":"2016-12-05","close":"..."}...]);`。
+     * 只取 `date` / `close`，收盘价必须为有限正数。
+     */
+    fun parseSinaFuturesJsonp(body: String): List<SeriesPoint> {
+        val arrayText = Regex("\\[.*]", RegexOption.DOT_MATCHES_ALL).find(body)?.value ?: return emptyList()
+        val root = runCatching { json.parseToJsonElement(arrayText) as? JsonArray }.getOrNull() ?: return emptyList()
+        return root.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val dateText = obj.stringOrNull("date") ?: return@mapNotNull null
+            val day = parseDate(dateText, DateTimeFormatter.ISO_LOCAL_DATE) ?: return@mapNotNull null
+            val close = obj.stringOrNull("close")?.toDoubleOrNull() ?: return@mapNotNull null
+            if (!isValidValue(close)) return@mapNotNull null
+            SeriesPoint(day, close)
+        }.normalized()
+    }
+
+    /** blockchain.info 哈希率：`{"values":[{"x":<epoch 秒>,"y":<TH/s>}]}`。 */
+    fun parseBlockchainHashJson(body: String): List<SeriesPoint> {
+        val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return emptyList()
+        val values = root["values"] as? JsonArray ?: return emptyList()
+        return values.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val ts = (obj["x"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return@mapNotNull null
+            val hash = (obj["y"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull() ?: return@mapNotNull null
+            if (!isValidValue(hash)) return@mapNotNull null
+            SeriesPoint(Math.floorDiv(ts, SECONDS_PER_DAY), hash)
+        }.normalized()
+    }
+
+    /**
+     * Coin Metrics community API（哈希率备源）：
+     * `{"data":[{"time":"2026-11-20T00:00:00.000000000Z","HashRate":"9.78e8"}]}`。
+     */
+    fun parseCoinMetricsHashJson(body: String): List<SeriesPoint> {
+        val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return emptyList()
+        val data = root["data"] as? JsonArray ?: return emptyList()
+        return data.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val time = obj.stringOrNull("time")?.substringBefore('T') ?: return@mapNotNull null
+            val day = parseDate(time, DateTimeFormatter.ISO_LOCAL_DATE) ?: return@mapNotNull null
+            val hash = obj.stringOrNull("HashRate")?.toDoubleOrNull() ?: return@mapNotNull null
+            if (!isValidValue(hash)) return@mapNotNull null
+            SeriesPoint(day, hash)
+        }.normalized()
+    }
+
     private fun parseCsv(body: String, row: (List<String>) -> SeriesPoint?): List<SeriesPoint> =
         body.lineSequence()
             .drop(1) // 表头

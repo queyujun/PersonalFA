@@ -4,12 +4,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
@@ -18,23 +22,28 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -60,6 +69,8 @@ import com.yingjing.pfa.ui.screens.overview.TrendDetailScreen
 import com.yingjing.pfa.ui.screens.portfolio.AddTypePickerScreen
 import com.yingjing.pfa.ui.screens.portfolio.HoldingDetailScreen
 import com.yingjing.pfa.ui.screens.portfolio.HoldingFormScreen
+import com.yingjing.pfa.ui.screens.market.MacroDetailScreen
+import com.yingjing.pfa.ui.screens.market.MarketDashboardScreen
 import com.yingjing.pfa.ui.screens.portfolio.PortfolioScreen
 import com.yingjing.pfa.ui.screens.sentiment.FearIndexDetailScreen
 import com.yingjing.pfa.ui.screens.sentiment.FearIndexScreen
@@ -73,6 +84,7 @@ import com.yingjing.pfa.ui.screens.settings.BackupDetailScreen
 import com.yingjing.pfa.ui.screens.subscription.SubscriptionFormScreen
 import com.yingjing.pfa.ui.screens.subscription.SubscriptionScreen
 import com.yingjing.pfa.ui.theme.LocalDarkTheme
+import com.yingjing.pfa.ui.theme.LocalSurfaceTokens
 import kotlinx.coroutines.launch
 
 private const val ROUTE_ADD_TYPE = "add_type"
@@ -87,6 +99,8 @@ private const val ROUTE_AI_SETTINGS_EDIT = "settings_ai_edit/{profileId}"
 private const val ROUTE_AI_REPORT = "ai_report"
 private const val ROUTE_AI_INSIGHT = "ai_insight"
 private const val ROUTE_SUB_FORM = "subscription_form?subId={subId}"
+private const val ROUTE_MARKET = "market"
+private const val ROUTE_MACRO_DETAIL = "macro_detail/{id}"
 private const val ROUTE_FEAR = "fear_index"
 private const val ROUTE_FEAR_DETAIL = "fear_index_detail/{id}"
 
@@ -99,6 +113,8 @@ fun PersonalFaRoot(rootViewModel: RootViewModel = hiltViewModel()) {
     val currentRoute = backStackEntry?.destination?.route
     val isTabRoute = currentRoute == null || TopDestination.entries.any { it.route == currentRoute }
 
+    val surface = LocalSurfaceTokens.current
+    val scheme = MaterialTheme.colorScheme
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val snackbarQuoteRefreshed = stringResource(R.string.snackbar_quote_refreshed)
@@ -131,9 +147,16 @@ fun PersonalFaRoot(rootViewModel: RootViewModel = hiltViewModel()) {
     }
 
     Scaffold(
+        containerColor = surface.pageBackground,
         topBar = {
             if (isTabRoute) {
                 CenterAlignedTopAppBar(
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = surface.pageBackground,
+                        titleContentColor = surface.ink,
+                        navigationIconContentColor = surface.ink,
+                        actionIconContentColor = surface.ink,
+                    ),
                     // 顶栏标题用图片 logo 代替文字：按系统语言自动选取英文/中文版（资源限定符），
                     // 并按深浅模式切换白字变体（LocalDarkTheme 含 App 内强制档，-night 限定符
                     // 只跟系统深浅、不感知强制档，故代码选图）。
@@ -167,16 +190,46 @@ fun PersonalFaRoot(rootViewModel: RootViewModel = hiltViewModel()) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (isTabRoute) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
-                    TopDestination.entries.forEach { dest ->
-                        val selected =
-                            backStackEntry?.destination?.hierarchy?.any { it.route == dest.route } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { goTab(dest.route) },
-                            icon = { Icon(dest.icon, contentDescription = stringResource(dest.labelRes)) },
-                            label = { Text(stringResource(dest.labelRes)) },
-                        )
+                Column {
+                    HorizontalDivider(thickness = 1.dp, color = surface.navBorder)
+                    NavigationBar(
+                        containerColor = surface.navBackground,
+                        contentColor = surface.ink,
+                        tonalElevation = 0.dp,
+                    ) {
+                        TopDestination.entries.forEach { dest ->
+                            val selected =
+                                backStackEntry?.destination?.hierarchy?.any { it.route == dest.route } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { goTab(dest.route) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = scheme.primary,
+                                    selectedTextColor = scheme.primary,
+                                    indicatorColor = Color.Transparent,
+                                    unselectedIconColor = surface.muted,
+                                    unselectedTextColor = surface.muted,
+                                ),
+                                icon = {
+                                    Icon(dest.icon, contentDescription = stringResource(dest.labelRes))
+                                },
+                                label = {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(stringResource(dest.labelRes))
+                                        Spacer(Modifier.height(2.dp))
+                                        Box(
+                                            Modifier
+                                                .width(14.dp)
+                                                .height(2.dp)
+                                                .background(
+                                                    if (selected) scheme.primary else Color.Transparent,
+                                                    RoundedCornerShape(2.dp),
+                                                ),
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -210,7 +263,7 @@ fun PersonalFaRoot(rootViewModel: RootViewModel = hiltViewModel()) {
                     onOpenTrend = { navController.navigate(ROUTE_TREND) },
                     onOpenAiReport = { navController.navigate(ROUTE_AI_REPORT) },
                     onOpenAiInsight = { navController.navigate(ROUTE_AI_INSIGHT) },
-                    onOpenFearIndex = { navController.navigate(ROUTE_FEAR) },
+                    onOpenMarket = { navController.navigate(ROUTE_MARKET) },
                 )
             }
             composable(TopDestination.Portfolio.route) {
@@ -306,7 +359,23 @@ fun PersonalFaRoot(rootViewModel: RootViewModel = hiltViewModel()) {
                 TrendDetailScreen(onBack = { navController.popBackStack() })
             }
 
-            // 恐慌指数：总览页入口卡 → 总览 → 单指数详情（导航参数 id = FearIndexId.code）。
+            // 市场状态：四层仪表盘 → 宏观指标详情 / 恐慌指数详情。
+            composable(ROUTE_MARKET) {
+                MarketDashboardScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenMacro = { id -> navController.navigate("macro_detail/${id.code}") },
+                    onOpenFearDetail = { id -> navController.navigate("fear_index_detail/${id.code}") },
+                    onOpenFearIndex = { navController.navigate(ROUTE_FEAR) },
+                )
+            }
+            composable(
+                route = ROUTE_MACRO_DETAIL,
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) {
+                MacroDetailScreen(onBack = { navController.popBackStack() })
+            }
+
+            // 恐慌指数：情绪层「查看恐慌详情」→ 总览 → 单指数详情（导航参数 id = FearIndexId.code）。
             composable(ROUTE_FEAR) {
                 FearIndexScreen(
                     onBack = { navController.popBackStack() },
