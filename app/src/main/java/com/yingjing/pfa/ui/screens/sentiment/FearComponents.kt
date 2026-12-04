@@ -83,7 +83,14 @@ internal object FearFormat {
     /** 坐标轴短日期：区间 ≤ 400 天用 月/日，否则 年/月。 */
     fun axisDay(epochDay: Long, spanDays: Long): String {
         val d = LocalDate.ofEpochDay(epochDay)
-        return if (spanDays <= 400) "${d.monthValue}/${d.dayOfMonth}" else "${d.year % 100}/${d.monthValue.toString().padStart(2, '0')}"
+        val month = d.monthValue.toString().padStart(2, '0')
+        return if (spanDays <= 400) {
+            // 短跨度：月/日，月与日都补零（03/05，而不是 3/5）
+            "$month/${d.dayOfMonth.toString().padStart(2, '0')}"
+        } else {
+            // 长跨度：两位年份/月；年份必须补零（2001-09 → 01/09，而不是 1/09）
+            "${(d.year % 100).toString().padStart(2, '0')}/$month"
+        }
     }
 }
 
