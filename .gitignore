@@ -58,3 +58,6 @@ server/.venv/
 server/.pytest_cache/
 server/**/__pycache__/
 server/.ruff_cache/
+
+# 本地跑 CLI 时落在仓库根的运行期数据（含快照库，严禁入库）
+/data/

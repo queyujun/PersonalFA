@@ -15,7 +15,7 @@ RUN pip install . \
 USER capex
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
+# healthcheck 只对 API 容器有意义（scheduler 没有 HTTP 端口），
+# 因此在 compose 里按服务声明，不放在镜像里——否则 scheduler 永远 unhealthy。
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

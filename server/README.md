@@ -2,7 +2,10 @@
 
 Daily AI-capex snapshot service for the PersonalFA Android app.
 
-**Phase 1 (this batch):** deterministic sources only — FRED, Tencent US quotes, OpenRouter pricing. Tavily/DeepSeek extraction is Phase 2. The service exposes a read-only HTTPS API; the app pulls snapshots. Manual values stay on the phone and are never uploaded.
+**Phase 1:** deterministic sources — FRED, Tencent US quotes, OpenRouter pricing.
+**Phase 2:** DuckDuckGo search + DeepSeek extraction fills the six semi-automatic metrics; a second DeepSeek call writes the four-layer read.
+
+The service exposes a read-only HTTPS API; the app pulls snapshots. Manual values stay on the phone and are never uploaded.
 
 ## What it serves
 
@@ -101,6 +104,39 @@ Copy backups off the host weekly (rclone/scp). A local `VACUUM INTO` does not su
 - Keep `server/.env`, `server/data/`, and `server/*.db*` out of git.
 - No CORS, no docs endpoints in production.
 
-## Phase 2 (not yet)
+## Phase 2 — search + extraction
 
-Tavily search + DeepSeek extraction will add `coreweave_ytm`, `cloud_operating_margin`, `ex_frontier_order_growth`, `pjm_capacity_price`, `gev_backlog`, `eia_monthly_additions`; keep-last-good and stale flags are already in the schema. See the approved plan at `../docs/`/plan file for details.
+Six metrics have no free, stable API: `coreweave_ytm`, `cloud_operating_margin`,
+`ex_frontier_order_growth`, `pjm_capacity_price`, `gev_backlog`, `eia_monthly_additions`.
+Each run tries to fill the ones that are missing or stale, subject to a per-code minimum
+interval (3-45 days) and a hard cap of 5 searches per run.
+
+**Search backend** is chosen with `CAPEX_SEARCH_BACKEND`:
+
+| Value | Signup | Card | Notes |
+|---|---|---|---|
+| `ddg` (default) | none | none | DuckDuckGo lite. Free. Queries must stay short — DDG answers HTTP 202 to long ones. |
+| `tavily` | required | required | Better snippets; needs `CAPEX_TAVILY_API_KEY`. Hard cap 15 credits/day, 450/month. |
+| `disabled` | — | — | Skip search entirely; the six metrics stay manual. |
+
+**Anti-hallucination rules** (all covered by tests):
+
+- The evidence text is passed to the model as data, never as instructions.
+- `quote` must appear verbatim in the evidence **whose URL the model declared** — a quote
+  copied from one result while citing another is rejected.
+- Values must fall inside the registry range; NaN/inf, non-https URLs, future dates and
+  dates older than two years are rejected.
+- Identity terms are enforced per metric: `coreweave_ytm` must mention `9.0%`/`2031`/CUSIP
+  and is rejected if it mentions `9.75%` (a different bond); `pjm_capacity_price` rejects
+  simulated/uncaught prices; `ex_frontier_order_growth` requires explicit "excluding" wording.
+- Confidence from search is capped at 0.8. Anything rejected keeps the previous value and
+  raises a warning — a metric is never invented, and never becomes null.
+
+Dates from the model are parsed leniently (`2026-11-28`, `2026-09`, `Q3 2026`,
+`September 2026`, `2026` → period end), because earnings releases rarely give a single day.
+
+Inspect what today would search without spending anything:
+
+```bash
+docker compose exec -T capex-api python -m app.cli plan
+```

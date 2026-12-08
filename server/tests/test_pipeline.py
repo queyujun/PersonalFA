@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+from datetime import date
+
+import httpx
+import pytest
+
+from app.pipeline.run import Pipeline, merge_sources
+from app.sources.base import SourceResult
+from app.domain.models import LayerNote, Metric, Provenance, SnapshotDoc
+from app.store.db import Database
+
+TODAY = date(2026, 12, 8)
+
+
+def _metric(code: str, value: float, unit: str, method: str = "search") -> Metric:
+    return Metric(
+        value=value,
+        unit=unit,
+        as_of=TODAY,
+        source="test",
+        method=method,
+        provenance=Provenance(
+            kind="official" if method == "auto" else "search",
+            url="https://example.com/x",
+            retrieved_at="2026-12-08T00:00:00+00:00",
+        ),
+    )
+
+
+def _manual_source() -> SourceResult:
+    return SourceResult(
+        id="fred",
+        ok=True,
+        metrics={
+            "dgs10": _metric("dgs10", 5.01, "%", "auto"),
+            "baa10y": _metric("baa10y", 1.56, "%", "auto"),
+            "hy_oas": _metric("hy_oas", 3.55, "%", "auto"),
+            "ig_oas": _metric("ig_oas", 0.94, "%", "auto"),
+        },
+    )
+
+
+# ---- merge_sources ----
+
+
+def test_deterministic_source_beats_search_result() -> None:
+    """同一天里确定性源优先于搜索结果。"""
+    source = SourceResult(
+        id="fred", ok=True,
+        metrics={"dgs10": _metric("dgs10", 5.01, "%", "auto")},
+    )
+    searched = {"dgs10": _metric("dgs10", 9.99, "%")}
+    merged, _, _, _ = merge_sources([source], None, TODAY, searched)
+    assert merged["dgs10"].value == pytest.approx(5.01)
+    assert merged["dgs10"].method == "auto"
+
+
+def test_search_result_used_when_source_missing() -> None:
+    searched = {"coreweave_ytm": _metric("coreweave_ytm", 15.8, "%")}
+    merged, _, warnings, _ = merge_sources([], None, TODAY, searched)
+    assert merged["coreweave_ytm"].value == pytest.approx(15.8)
+    assert "missing:coreweave_ytm" not in warnings
+
+
+def test_previous_value_is_carried_and_marked_stale() -> None:
+    old = _metric("coreweave_ytm", 15.8, "%")
+    old = old.model_copy(update={"as_of": date(2026, 6, 1)})
+    previous = SnapshotDoc(
+        snapshot_id="snap_old", as_of=date(2026, 6, 1),
+        generated_at="2026-06-01T00:00:00+00:00", status="partial",
+        metrics={"coreweave_ytm": old},
+    )
+    merged, _, warnings, _ = merge_sources([], previous, TODAY)
+    assert merged["coreweave_ytm"].stale is True
+    assert "stale:coreweave_ytm" in warnings
+
+
+def test_missing_everywhere_produces_warning_not_null() -> None:
+    merged, _, warnings, _ = merge_sources([], None, TODAY)
+    # 契约：缺失就省略，绝不输出 null。
+    assert "coreweave_ytm" not in merged
+    assert "missing:coreweave_ytm" in warnings
+
+
+# ---- Pipeline._store_evidence ----
+
+
+def test_evidence_is_linked_to_snapshot(db: Database) -> None:
+    doc = SnapshotDoc(
+        snapshot_id="snap_20261208_01",
+        as_of=TODAY,
+        generated_at="2026-12-08T00:00:00+00:00",
+        status="partial",
+        metrics={"coreweave_ytm": _metric("coreweave_ytm", 15.8, "%")},
+        layers={
+            "commercialization": LayerNote(summary="c"),
+            "financing": LayerNote(summary="f"),
+            "token": LayerNote(summary="t"),
+            "power": LayerNote(summary="p"),
+        },
+    )
+    db.insert_snapshot(doc)
+    db.insert_evidence(
+        snapshot_id=doc.snapshot_id,
+        code="coreweave_ytm",
+        kind="search",
+        url="https://example.com/x",
+        title="t",
+        retrieved_at="2026-12-08T00:00:00+00:00",
+        quote="yield to maturity of about 15.8%",
+        confidence=0.62,
+    )
+    rows = db.evidence_for(doc.snapshot_id)
+    assert len(rows) == 1
+    assert rows[0]["code"] == "coreweave_ytm"
+    assert rows[0]["quote"].startswith("yield to maturity")
+
+
+def test_evidence_prune_keeps_recent(db: Database) -> None:
+    old = SnapshotDoc(
+        snapshot_id="snap_old", as_of=date(2020, 1, 1),
+        generated_at="2020-01-01T00:00:00+00:00", status="partial",
+        metrics={"dgs10": _metric("dgs10", 1.0, "%", "auto")},
+    )
+    db.insert_snapshot(old)
+    db.insert_evidence("snap_old", "dgs10", "official", "https://x.example/a", None,
+                       "2020-01-01T00:00:00+00:00", None, 1.0)
+    assert db.prune_evidence(keep_days=400) == 1
+    assert db.evidence_for("snap_old") == []
+
+
+@pytest.fixture()
+def db(tmp_path) -> Database:
+    database = Database(tmp_path / "capex.db")
+    database.init()
+    return database
+
+
+# ---- Pipeline 在无 key 时的行为 ----
+
+
+@pytest.mark.asyncio
+async def test_pipeline_without_keys_still_writes_auto_snapshot(db: Database, monkeypatch) -> None:
+    """没有 Tavily/DeepSeek key 时，行为必须与 Phase 1 完全一致。"""
+    from app.config import Settings
+
+    settings = Settings(
+        data_dir=db.path.parent,
+        database_path=str(db.path),
+        search_backend="disabled",  # 测试不触网
+        tavily_api_key="",
+        deepseek_api_key="",
+    )
+
+    async def fake_official(_settings):
+        return [_manual_source()]
+
+    monkeypatch.setattr("app.pipeline.run.fetch_official", fake_official)
+    result = await Pipeline(settings, db).run(dry_run=False)
+
+    assert result.doc is not None
+    assert result.doc.status == "partial"  # 缺 5 个腾讯/OpenRouter 指标
+    assert result.search is not None
+    assert result.search.calls == 0
+    latest = db.latest_doc()
+    assert latest is not None and latest.snapshot_id == result.doc.snapshot_id
+
+
+@pytest.mark.asyncio
+async def test_pipeline_records_usage_and_evidence(db: Database, monkeypatch) -> None:
+    """有 key 时：搜索成功 → metric 进快照、evidence 落库、用量记账。"""
+    from app.config import Settings
+    from app.pipeline.search import SearchRun, TaskResult
+    from app.sources.tavily import SearchHit
+
+    settings = Settings(
+        data_dir=db.path.parent,
+        database_path=str(db.path),
+        search_backend="disabled",
+        tavily_api_key="tvly-x",
+        deepseek_api_key="sk-x",
+    )
+
+    async def fake_official(_settings):
+        return [_manual_source()]
+
+    metric = _metric("coreweave_ytm", 15.8, "%")
+    evidence = SearchHit("t", "https://example.com/x", "CoreWeave 2031 notes yielded 15.8%")
+
+    async def fake_search(self, http, previous, today, dry_run):
+        from app.pipeline.search import TaskResult as TR
+
+        run = SearchRun(metrics={"coreweave_ytm": metric}, credits=1, calls=1)
+        run.task_results.append(TR("coreweave_ytm", "filled", evidence=[evidence]))
+        return run
+
+    async def fake_layers(self, http, today, metrics, warnings, previous, search_run, dry_run):
+        return {}, None
+
+    monkeypatch.setattr("app.pipeline.run.fetch_official", fake_official)
+    monkeypatch.setattr("app.pipeline.run.Pipeline._run_search_stage", fake_search)
+    monkeypatch.setattr("app.pipeline.run.Pipeline._run_layers_stage", fake_layers)
+
+    result = await Pipeline(settings, db).run(dry_run=False)
+
+    assert result.doc is not None
+    assert result.doc.metrics["coreweave_ytm"].value == pytest.approx(15.8)
+    rows = db.evidence_for(result.doc.snapshot_id)
+    assert len(rows) == 1
+    assert rows[0]["url"] == "https://example.com/x"

@@ -25,3 +25,16 @@ def test_units_are_app_compatible() -> None:
         "gev_backlog": "$B", "eia_monthly_additions": "GW",
     }
     assert {code: spec.unit for code, spec in METRICS.items()} == expected
+
+
+def test_search_queries_stay_short() -> None:
+    """DuckDuckGo 会用 HTTP 202 拒绝过长的查询（实测超过约 7 个词即被拦）。
+
+    查询模板一旦变长，整个搜索阶段当天就白跑，因此在这里钉住上限。
+    """
+    too_long = {
+        code: spec.query
+        for code, spec in METRICS.items()
+        if spec.searchable and len(spec.query.split()) > 7
+    }
+    assert not too_long, f"queries too long for DDG: {too_long}"

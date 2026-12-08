@@ -45,35 +45,35 @@ METRICS: dict[str, MetricSpec] = {
     # Search/manual fields; server may fill them in Phase 2.
     "coreweave_ytm": MetricSpec(
         "coreweave_ytm", "financing", UNIT_PERCENT, 30, 0, 100, "CoreWeave 2031 bond YTM",
-        True, "CoreWeave 2031 notes yield to maturity", 3,
+        True, "CoreWeave 2031 notes yield", 3,
         ("9.0%", "2031", "USU2069EAB66"), ("9.75%",),
     ),
     "cloud_operating_margin": MetricSpec(
         "cloud_operating_margin", "commercialization", UNIT_PERCENT, 90, -100, 100,
         "Cloud operating margin", True,
-        "AWS Azure Google Cloud segment operating margin quarter", 21,
+        "AWS Azure Google Cloud margin", 21,
     ),
     "ex_frontier_order_growth": MetricSpec(
         "ex_frontier_order_growth", "commercialization", UNIT_PERCENT, 90, -100, 1000,
         "Order growth excluding frontier labs", True,
-        "commercial bookings growth excluding OpenAI Microsoft", 45,
+        "bookings growth excluding OpenAI", 45,
         ("excluding", "ex-"), (),
     ),
     "pjm_capacity_price": MetricSpec(
         "pjm_capacity_price", "power", UNIT_USD_PER_MW_DAY, 60, 0, 100_000,
         "PJM capacity auction price", True,
-        "PJM base residual auction clearing price $/MW-day", 30,
+        "PJM capacity auction clearing price", 30,
         ("clearing", "UCAP"), ("simulation", "uncapped"),
     ),
     "gev_backlog": MetricSpec(
         "gev_backlog", "power", UNIT_BILLION_USD, 90, 0, 1000,
         "GE Vernova backlog", True,
-        "GE Vernova backlog billion quarter", 21,
+        "GE Vernova backlog", 21,
     ),
     "eia_monthly_additions": MetricSpec(
         "eia_monthly_additions", "power", UNIT_GW, 45, 0, 1000,
         "EIA monthly capacity additions", True,
-        "EIA-860M monthly capacity additions GW", 14,
+        "EIA monthly capacity additions", 14,
         ("EIA", "GW"), (),
     ),
 }

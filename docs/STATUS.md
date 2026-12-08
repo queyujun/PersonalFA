@@ -2,7 +2,35 @@
 
 > 给「下一次会话」看的交接文档。优先阅读下面的续接入口；后文排查过程中的旧状态不代表当前状态。
 
-## 下次会话续接入口（2026-12-08，AI 资本开支云端服务 Phase 1）
+## 下次会话续接入口（2026-12-08，云端服务 Phase 2 + 实地部署完成）
+
+- **云端服务已在阿里云部署并跑通**（`https://capex.benjaminq.cn`），App 侧同步接入已实现但**未提交**。
+- 服务器环境：Ubuntu 24.04、1.6 GB 内存（已加 2 GB swap）、**Caddy 2.11**（不是 Nginx，`cio.benjaminq.cn` 是既有站点）、Docker 29.10 + Compose v5.8。
+- 部署路径 `/opt/pfa-capex/server`，`.env` 权限 0600，token 明文在 `/root/capex-tokens.txt`（0600，仅 SHA-256 进 `.env`）。
+- **Phase 1 结果**：11 个自动指标全部成功，`status: ok`。**FRED 从阿里云完全可达**（本机超时是本地网络问题）。
+- **Phase 2 已实现并部署**：DuckDuckGo 搜索 + DeepSeek 抽取 + 四层判读。
+  - 搜索后端可切换：`CAPEX_SEARCH_BACKEND` = `ddg`（默认，免注册免卡）/ `tavily` / `disabled`。
+  - 新模块：`sources/ddg.py`、`sources/tavily.py`（保留）、`ai/deepseek.py`、`ai/extract.py`、`ai/layers.py`、`pipeline/plan.py`、`pipeline/search.py`。
+  - 新表：`evidence`、`search_state`；`/status` 增加配额与能力字段；CLI 增加 `plan` 子命令。
+  - **实测踩到的坑**：完整 Chrome UA 会被 DDG 判成机器人回 202；简短 UA 通过。**查询超过约 7 个词也会 202**，所有查询模板已缩短，并有回归测试钉住。
+  - 实测结果：5 次搜索 / 0 错误 / 1 个字段成功（`gev_backlog`）；其余 4 个被**正确拒绝**（CoreWeave 证据混了 9.75% 与 9.0% 两笔债、云利润率无具体数值、EIA 只有 MW 没有 GW、PJM 日期不合法）。这正是设计意图：拿不准就保留旧值。
+- **测试**：服务端 `uv run pytest -q` → **93 passed**（配额原子性、伪造 quote、出处与引文同源、9.75% 债拒绝、越界/NaN/非 https/未来日期、layers 限制、DDG 解析与限流、日期宽容解析）。
+- **App 同步接入**：`CapexMethod.REMOTE`、`CapexSnapshotRemote`、`CapexRemoteMapper`、`pullRemote()`、同步设置 UI、3 语言字符串。App 侧 753 单测全绿，**待真机验收**。
+
+## 上一批续接入口（2026-12-08，云端同步接入 App）
+
+- **App 同步接入已实现，未提交、未出 APK**（等真机验收）。云端服务 Phase 1 已提交（`e22c17a`），但仍未在阿里云部署。
+- 领域模型：`CapexMethod.REMOTE`；`CapexMetric` 新增可选 `confidence` / `stale` / `provenance`（[CapexProvenance]），全部有默认值，旧行可直接解码，**无 DB 迁移**（仍 v15）。
+- 远端客户端 `data/remote/CapexSnapshotRemote.kt`：强制 https（`allowInsecureForTest` 仅测试用）、Bearer token 只进 header、默认客户端 20s 超时、响应上限 256 KB、ETag/304、状态码映射到 `SnapshotFailure`。
+- 映射 `data/capex/CapexRemoteMapper.kt`：未知 code / 非有限值 / 空 unit·asOf·source / 服务端误发 `manual` / 非 https provenance 一律丢弃并记录；layers 复用 `CapexAiParser` 的限制独立校验，不合法整块丢弃（保留本地旧 layers），metrics 与 layers 互不牵连。
+- 合并 `CapexRepositoryImpl.pullRemote()`（同一 `lock` 内）：本地 `manual` 永远优先 → 远端覆盖其他 code → 远端缺失保留旧值 → layers/aiModel/aiUpdatedAt 仅在远端 `ai.updatedAt` 严格更新时替换；`generatedAt` watermark 防重复；`undoLatest` 会清 watermark/ETag。
+- 设置存储 `CapexSettingsStore`：`serverUrl`/watermark/`lastSyncAt` 走 DataStore；**token 走 `AiSecretStore`（id `capex_sync`）加密存储**，不进 DataStore、不进备份。
+- UI：顶栏新增同步按钮（`CloudDownload`）；设置弹窗新增服务器地址 + 掩码 token（可切换显示）+ 保存/立即同步 + 上次同步时间；`REMOTE` 徽标显示「云端」；页面打开且距上次同步 > 6h 自动拉一次。
+- 测试：`CapexSnapshotRemoteTest` 13、`CapexRemoteMapperTest` 11、`CapexRepositoryImplTest` 20（含 manual 优先 / keep-last-good / layers 新旧 / watermark / undo 清 watermark / 非 https / 新 schema 拒绝）。
+- 待真机验证：配置 URL+token → 同步 → 200 落库；再点一次 304 无新行；错 token 401 中文提示；服务端停 → 旧快照不变；本地手动值跨同步保留；撤销后可重新拉。
+- 下一步：真机验收后提交；阿里云部署 Phase 1；Phase 2 Tavily + DeepSeek。
+
+## 上一批续接入口（2026-12-08，AI 资本开支云端服务 Phase 1）
 
 - 用户的云服务计划已审核通过：`C:\Users\dque\.claude\plans\cosmic-mixing-twilight.md`。决策：独立 FastAPI + Docker、官方源 + Tavily + DeepSeek、每日轻量搜索、云端定时 + App 拉取、用户执行部署。
 - **Phase 1 服务端已实现，未部署**：新增 `server/`（Python 3.12 / FastAPI / SQLite WAL）。

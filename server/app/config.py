@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     admin_token_sha256: str = ""
     deepseek_api_key: str = ""
     tavily_api_key: str = ""
+    # Web search backend: "ddg" (no signup, no card) or "tavily" (needs an API key).
+    search_backend: str = "ddg"
     source_user_agent: str = "PFA-Capex/0.1 (personal research)"
     timezone: str = "Asia/Shanghai"
     daily_hour: int = 7
@@ -57,3 +59,11 @@ class Settings(BaseSettings):
     @property
     def has_admin_token(self) -> bool:
         return bool(self.admin_token_sha256.strip())
+
+    @property
+    def has_search(self) -> bool:
+        """当前后端是否可用：DDG 无需任何凭据，Tavily 需要 key。"""
+        backend = self.search_backend.strip().lower()
+        if backend == "tavily":
+            return bool(self.tavily_api_key.strip())
+        return backend == "ddg"

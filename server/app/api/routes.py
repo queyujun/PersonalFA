@@ -77,15 +77,26 @@ def snapshot(
 @router.get("/status")
 def status(request: Request, _: None = Depends(require_app)) -> dict:
     db = request.app.state.db
+    settings = request.app.state.settings
     latest = db.latest()
     run = db.latest_run()
-    usage = db.usage_today(datetime.now().date())
+    today = datetime.now().date()
+    usage = db.usage_summary(today)
     return {
         "latestSnapshot": latest["id"] if latest else None,
         "latestAsOf": latest["as_of"] if latest else None,
         "latestGeneratedAt": latest["generated_at"] if latest else None,
         "lastRun": dict(run) if run else None,
         "usage": usage,
+        "quota": {
+            "dailyCap": settings.tavily_daily_cap,
+            "monthlyCap": settings.tavily_monthly_cap,
+            "monthlyUsed": db.monthly_search_credits(today),
+        },
+        "capabilities": {
+            "search": bool(settings.tavily_api_key),
+            "ai": bool(settings.deepseek_api_key),
+        },
     }
 
 
