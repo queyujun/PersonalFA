@@ -3,7 +3,6 @@ package com.yingjing.pfa.ui.screens.overview
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -148,15 +147,12 @@ fun OverviewScreen(
 private fun NetWorthCard(summary: PortfolioSummary?) {
     val symbol = summary?.displayCurrency?.let { stringResource(it.symbolRes) } ?: ""
     val surface = LocalSurfaceTokens.current
-    val brand = LocalBrandColors.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(surface.heroBackground),
     ) {
-        // 顶部 3dp 品牌色「书脊」，替代旧版整卡渐变。
-        Box(Modifier.fillMaxWidth().height(3.dp).background(brand.primary))
         Column(Modifier.padding(20.dp)) {
             Text(
                 stringResource(R.string.overview_net_worth),
