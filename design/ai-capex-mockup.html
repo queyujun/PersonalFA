@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>盈睿伴 · AI 资本开支四层观察 设计稿 v1</title>
+<style>
+  :root{
+    --page:#edf0f4; --surface:#fff; --surface-2:#f6f8fa; --surface-3:#e9edf2;
+    --ink:#0b0d10; --ink-2:#515863; --muted:#8a919c; --hair:#e2e7ed;
+    --primary:#2a78d6; --primary-weak:#e7f0fc;
+    --hero-a:#173a56; --hero-b:#2a6f8f; --hero-ink:#f7fbff;
+    --env:#2a78d6; --env-weak:#e7f0fc;
+    --real:#b9722f; --real-weak:#fbf0e6;
+    --sent:#cf4b3f; --sent-weak:#fbecea;
+    --trend:#7a5cc4; --trend-weak:#f0ebfb;
+    --power:#2f8a61; --power-weak:#e6f5ed;
+    --calm:#2f9e6f; --warm:#e0a126; --hot:#cf4b3f;
+    --shadow:0 20px 44px rgba(15,17,21,.17); --radius:20px;
+    --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --serif:Georgia,"Songti SC","Noto Serif SC",serif;
+  }
+  [data-theme="dark"]{
+    --page:#0d1115; --surface:#161b21; --surface-2:#1d232b; --surface-3:#252d37;
+    --ink:#f2f4f7; --ink-2:#b8c0cb; --muted:#8b95a3; --hair:#2a323c;
+    --primary:#8fcbfb; --primary-weak:#1b2f42;
+    --hero-a:#102331; --hero-b:#1c4c63; --hero-ink:#f7fbff;
+    --env:#8fcbfb; --env-weak:#1b2f42;
+    --real:#f0b072; --real-weak:#33241a;
+    --sent:#ff8a7d; --sent-weak:#3a201d;
+    --trend:#b9a6ff; --trend-weak:#291f42;
+    --power:#6fd6a4; --power-weak:#123126;
+    --calm:#5fd49a; --warm:#ffc35c; --hot:#ff7a6b;
+    --shadow:0 24px 50px rgba(0,0,0,.52);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:
+    radial-gradient(900px 420px at 15% -8%, color-mix(in srgb, var(--env) 9%, transparent), transparent 70%),
+    radial-gradient(800px 380px at 90% 0%, color-mix(in srgb, var(--trend) 8%, transparent), transparent 70%),
+    var(--page);
+    color:var(--ink);-webkit-font-smoothing:antialiased;padding:30px 22px 70px;transition:background .2s,color .2s}
+  .head{max-width:1360px;margin:0 auto 26px}
+  .head h1{font-size:28px;font-weight:900;letter-spacing:.3px}
+  .head .sub{color:var(--ink-2);margin-top:7px;font-size:14px;line-height:1.75;max-width:1080px}
+  .head .sub b{color:var(--ink)}
+  .legend-conv{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px;align-items:center}
+  .tag{background:var(--surface);border:1px solid var(--hair);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+  .tag b{color:var(--ink)}
+  .tag .dot{width:8px;height:8px;border-radius:50%}
+  .theme-btn{margin-left:auto;background:var(--surface);border:1px solid var(--hair);color:var(--ink-2);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:var(--font)}
+  .theme-btn:hover{color:var(--primary);border-color:var(--primary)}
+  .board{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;gap:38px 30px;justify-content:center;align-items:flex-start}
+  .frame{width:378px}
+  .frame .cap{font-size:13px;font-weight:800;margin:0 0 7px 6px}
+  .frame .cap span{font-weight:400;color:var(--muted);font-size:11.5px}
+  .phone{width:378px;background:var(--surface-2);border:11px solid #0f1115;border-radius:46px;overflow:hidden;position:relative;box-shadow:var(--shadow)}
+  .screen{display:flex;flex-direction:column;background:var(--page)}
+  .statusbar{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px;font-weight:800;flex:none;color:var(--ink)}
+  .appbar{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;flex:none}
+  .appbar .ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink-2)}
+  .appbar .title{font-size:17px;font-weight:900;letter-spacing:.2px}
+  .body{padding:0 13px 18px;position:relative}
+  .hero{background:linear-gradient(135deg,var(--hero-a),var(--hero-b));border-radius:22px;padding:16px;color:var(--hero-ink);margin-bottom:11px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-42px;top:-58px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .hero .lb{font-size:11.5px;opacity:.9;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+  .hero .big{font-family:var(--serif);font-size:31px;font-weight:700;margin:4px 0 1px;line-height:1.1;letter-spacing:.2px;position:relative;z-index:1}
+  .hero .big small{font-family:var(--font);font-size:12px;font-weight:600;opacity:.74;letter-spacing:0}
+  .hero .hsub{font-size:11.5px;line-height:1.65;opacity:.9;margin-top:5px;position:relative;z-index:1}
+  .grid4{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px;position:relative;z-index:1}
+  .tile{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);border-radius:13px;padding:8px 10px}
+  .tile .k{font-size:10px;opacity:.82}
+  .tile .v{font-size:19px;font-weight:900;line-height:1.2;margin-top:1px;font-variant-numeric:tabular-nums}
+  .tile .v small{font-size:9.5px;font-weight:600;opacity:.7}
+  .tile .s{font-size:9.5px;opacity:.82;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .section{display:flex;align-items:baseline;justify-content:space-between;margin:13px 3px 7px}
+  .section .st{font-size:13px;font-weight:900;display:flex;align-items:center;gap:6px}
+  .section .st i{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .section .ss{font-size:10px;color:var(--muted)}
+  .card{background:var(--surface);border:1px solid var(--hair);border-radius:18px;padding:12px 13px;margin-bottom:10px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+  .ct{font-size:11.5px;color:var(--ink-2);font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:7px;margin-bottom:8px}
+  .ct .left{display:flex;align-items:center;gap:5px;min-width:0}
+  .mode{font-size:9px;font-weight:900;padding:2.5px 7px;border-radius:7px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+  .mode::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+  .mode.auto{background:var(--power-weak);color:var(--power)}
+  .mode.semi{background:var(--real-weak);color:var(--real)}
+  .mode.manual{background:var(--sent-weak);color:var(--sent)}
+  .demo{font-size:8.5px;font-weight:700;color:var(--muted);border:1px dashed var(--hair);border-radius:5px;padding:1px 4px;white-space:nowrap}
+  .real{font-size:8.5px;font-weight:800;color:var(--power);border:1px solid color-mix(in srgb, var(--power) 40%, transparent);border-radius:5px;padding:1px 4px;white-space:nowrap}
+  .row-line{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .idx-name{font-size:14px;font-weight:900}
+  .idx-sub{font-size:9.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .idx-value{font-family:var(--serif);font-size:25px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;text-align:right}
+  .idx-chg{font-size:9.5px;font-weight:800;margin-top:2px;text-align:right;color:var(--muted)}
+  .idx-chg.hot{color:var(--sent)} .idx-chg.good{color:var(--power)}
+  .spark{height:36px;width:100%;margin-top:7px}
+  .spark svg{width:100%;height:100%;display:block;overflow:visible}
+  .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+  .metric{background:var(--surface-2);border-radius:11px;padding:7px 9px}
+  .metric .k{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .metric .v{font-size:13px;font-weight:900;margin-top:1px;font-variant-numeric:tabular-nums}
+  .metric .v small{font-size:9px;font-weight:700;color:var(--muted)}
+  .bars{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+  .br{display:flex;align-items:center;gap:7px}
+  .br .nm{font-size:10px;font-weight:700;width:37px;flex:none;color:var(--ink-2)}
+  .br .track{flex:1;height:6px;border-radius:99px;background:var(--surface-3);position:relative;overflow:hidden}
+  .br .track i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+  .br .vv{font-size:10px;font-weight:900;width:40px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+  .foot{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--muted);margin-top:9px;line-height:1.4;flex-wrap:wrap}
+  .foot .sep{opacity:.45}
+  .foot .right{margin-left:auto;white-space:nowrap}
+  .note-card{background:var(--surface-2);border:1px solid var(--hair);border-radius:14px;padding:10px 11px;margin-top:9px;font-size:10.5px;color:var(--ink-2);line-height:1.6}
+  .note-card b{color:var(--ink)}
+  .chart{height:186px;margin-top:2px}
+  .chart svg{width:100%;height:100%;display:block}
+  .legend-row{display:flex;gap:12px;flex-wrap:wrap;font-size:9.5px;color:var(--muted);margin-top:2px;align-items:center}
+  .legend-row span{display:flex;align-items:center;gap:4px}
+  .line{width:13px;height:2.5px;border-radius:2px;display:inline-block}
+  .line.env{background:var(--env)} .line.real{background:var(--real)}
+  .line.dash{height:0;border-top:2px dashed var(--sent)}
+  .pct-wrap{margin-top:11px}
+  .pct-label{display:flex;justify-content:space-between;font-size:9px;opacity:.78;margin-bottom:4px}
+  .pct-track{height:6px;border-radius:999px;position:relative;background:linear-gradient(90deg,var(--calm),var(--warm) 50%,var(--hot) 86%)}
+  .pct-track i{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);transform:translate(-50%,-50%);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .metric4{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+  .m4{background:var(--surface-2);border-radius:11px;padding:8px 9px}
+  .m4 .k{font-size:9.5px;color:var(--muted)}
+  .m4 .v{font-size:16px;font-weight:900;margin-top:1px;font-variant-numeric:tabular-nums}
+  .m4 .s{font-size:9px;color:var(--muted);margin-top:1px}
+  .table{display:flex;flex-direction:column;margin-top:2px}
+  .tr{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--hair);font-size:10.5px}
+  .tr:last-child{border-bottom:none}
+  .tr span:nth-child(1){font-weight:900;width:48px;flex:none}
+  .tr span:nth-child(2){font-weight:800;flex:1;text-align:right;font-variant-numeric:tabular-nums}
+  .tr span:nth-child(3){width:34px;text-align:right;color:var(--muted);font-size:9px;flex:none}
+  .tr.th{color:var(--muted);font-size:9px;padding:3px 0;border-bottom:1px solid var(--hair)}
+  .tr.th span{font-weight:700}
+  .snapshot{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:4px}
+  .snap{background:var(--surface-2);border-radius:11px;padding:8px 9px}
+  .snap .k{font-size:9.5px;color:var(--muted)}
+  .snap .v{font-family:var(--serif);font-size:17px;font-weight:700;margin-top:1px}
+  .snap .s{font-size:8.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .seg{display:flex;background:var(--surface-3);border-radius:10px;padding:2px;margin-bottom:9px}
+  .seg div{flex:1;text-align:center;font-size:10.5px;font-weight:800;padding:6px;border-radius:8px;color:var(--muted)}
+  .seg .on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .confirm-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--hair);font-size:10.5px}
+  .confirm-row:last-of-type{border-bottom:none}
+  .confirm-row b{font-size:10.5px}
+  .confirm-row .ok{font-size:9px;font-weight:800;color:var(--power);white-space:nowrap}
+  .confirm-row .warn{font-size:9px;font-weight:800;color:var(--real);white-space:nowrap}
+  .mini-btn{background:var(--surface-2);border:1px solid var(--hair);border-radius:7px;padding:3px 7px;font-size:9px;font-weight:800;color:var(--ink-2);font-family:var(--font)}
+  .field{margin-bottom:7px}
+  .field .lb{font-size:9px;color:var(--muted);margin-bottom:3px}
+  .input{background:var(--surface-2);border:1px solid var(--hair);border-radius:9px;padding:7px 9px;font-size:10.5px;color:var(--ink)}
+  .input.row{display:flex;justify-content:space-between;gap:8px}
+  .input.row span:last-child{color:var(--muted)}
+  .save-btn{width:100%;margin-top:4px;background:var(--primary);border:1px solid var(--primary);border-radius:10px;padding:8px;font-size:10.5px;font-weight:800;color:#fff;font-family:var(--font)}
+  .ghost{width:100%;margin-top:8px;background:transparent;border:1px solid var(--hair);border-radius:10px;padding:7px;font-size:10.5px;font-weight:800;color:var(--ink-2);font-family:var(--font)}
+  .src{font-size:8.5px;color:var(--muted);margin-top:7px;line-height:1.5}
+  .notes{max-width:1360px;margin:44px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px}
+  .note-block{background:var(--surface);border:1px solid var(--hair);border-radius:18px;padding:18px 20px}
+  .note-block h3{font-size:14px;font-weight:900;margin-bottom:8px}
+  .note-block p,.note-block li{font-size:12.5px;color:var(--ink-2);line-height:1.8}
+  .note-block ul{padding-left:17px}
+  .note-block code{background:var(--surface-2);border:1px solid var(--hair);border-radius:5px;padding:1px 5px;font-size:11.5px}
+  .note-block table{width:100%;border-collapse:collapse;margin-top:6px}
+  .note-block th,.note-block td{font-size:11.5px;color:var(--ink-2);text-align:left;padding:5px 4px;border-bottom:1px solid var(--hair);vertical-align:top}
+  .note-block td:first-child{white-space:nowrap}
+  .note-block th{color:var(--muted);font-weight:700}
+  .badge-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  @media (max-width:820px){ body{padding:20px 10px 50px} .phone{transform:scale(.96);transform-origin:top center} }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <h1>盈睿伴 · AI 资本开支四层观察</h1>
+    <button class="theme-btn" id="themeBtn">切换深色预览</button>
+  </div>
+  <p class="sub">
+    把「AI 是不是还在扩张」拆成四件可验证的事：<b>企业是否真付钱、债市是否愿意借钱、单位成本是否继续降、电力是否接得上。</b>
+    设计稿 v1 · 2026-12-05；利率/信用与最新股价为 12-02/12-03 实测，标「示意」的数值只用于评估布局。
+  </p>
+  <div class="legend-conv">
+    <span class="tag"><b>4 层</b> · 独立页面</span>
+    <span class="tag"><span class="dot" style="background:var(--power)"></span>自动 4 组</span>
+    <span class="tag"><span class="dot" style="background:var(--real)"></span>半自动 2</span>
+    <span class="tag"><span class="dot" style="background:var(--sent)"></span>手动 4</span>
+    <span class="tag">不合成单一分数：四层方向经常相反</span>
+  </div>
+</div>
+
+<div class="board">
+
+  <!-- ── 总览 ─────────────────────────────────────────── -->
+  <div class="frame">
+    <p class="cap">① 总览 <span>四张卡 + 数据可信度 + 更新时间</span></p>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>5G ▮▮▮</span></div>
+        <div class="appbar">
+          <div class="ic">←</div>
+          <div class="title">AI 资本开支</div>
+          <div class="ic">↻</div>
+        </div>
+        <div class="body">
+          <div class="hero">
+            <div class="lb"><span>AI CAPEX · 四层观察</span><span class="mode" style="background:rgba(255,255,255,.14);color:#fff">周更</span></div>
+            <div class="big">融资偏紧<small>，信用未慌</small></div>
+            <div class="hsub">10Y 5.07% 站上警戒线；Baa 利差 1.55% 仍在低位。两头分歧时，先看债市。</div>
+            <div class="grid4">
+              <div class="tile"><div class="k">商业化</div><div class="v">待 Q4</div><div class="s">10-Q 已归档</div></div>
+              <div class="tile"><div class="k">融资</div><div class="v">5.07%</div><div class="s">10Y · 警戒线 5.0%</div></div>
+              <div class="tile"><div class="k">Token</div><div class="v">↓</div><div class="s">价格仍在下行</div></div>
+              <div class="tile"><div class="k">电力</div><div class="v">待更新</div><div class="s">EIA 10 月</div></div>
+            </div>
+          </div>
+
+          <div class="section"><div class="st"><i style="background:var(--trend)"></i>四层观察</div><div class="ss">点卡片看详情</div></div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>01 · 企业 AI 商业化</span><span class="demo">示意</span></div><span class="mode semi">半自动</span></div>
+            <div class="row-line">
+              <div><div class="idx-name">云分部营业利润率</div><div class="idx-sub">MSFT / AWS / GCP / OCI</div></div>
+              <div><div class="idx-value">32.5%</div><div class="idx-chg good">+1.2pp YoY</div></div>
+            </div>
+            <div class="bars">
+              <div class="br"><span class="nm">MSFT</span><div class="track"><i style="width:76%;background:var(--trend)"></i></div><span class="vv">42%</span></div>
+              <div class="br"><span class="nm">AWS</span><div class="track"><i style="width:66%;background:var(--trend)"></i></div><span class="vv">37%</span></div>
+              <div class="br"><span class="nm">GCP</span><div class="track"><i style="width:52%;background:var(--trend)"></i></div><span class="vv">29%</span></div>
+              <div class="br"><span class="nm">OCI</span><div class="track"><i style="width:40%;background:var(--trend)"></i></div><span class="vv">22%</span></div>
+            </div>
+            <div class="metric-grid">
+              <div class="metric"><div class="k">剔除头部实验室订单</div><div class="v">+18% <small>手动</small></div></div>
+              <div class="metric"><div class="k">RPO 增速</div><div class="v">+22% <small>示意</small></div></div>
+            </div>
+            <div class="foot"><span class="mode auto" style="padding:1px 5px">SEC 分部</span><span class="sep">·</span>电话会口径手动<span class="right">Q3</span></div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>02 · 算力融资阀门</span><span class="real">真实</span></div><span class="mode auto">自动</span></div>
+            <div class="row-line">
+              <div><div class="idx-name">10Y 美债</div><div class="idx-sub">警戒线 5.00% · 1Y 分位 90%</div></div>
+              <div><div class="idx-value">5.07%</div><div class="idx-chg hot">高于警戒线 7bp</div></div>
+            </div>
+            <div class="spark" id="sparkRates"></div>
+            <div class="metric-grid">
+              <div class="metric"><div class="k">Baa−10Y</div><div class="v">1.55% <small>1Y 28%</small></div></div>
+              <div class="metric"><div class="k">HY OAS · 3Y</div><div class="v">3.48% <small>1Y 96%</small></div></div>
+            </div>
+            <div class="foot"><span class="mode auto" style="padding:1px 5px">FRED</span><span class="sep">·</span>个券 YTM 手动<span class="right">12-02</span></div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>03 · Token 成本与能效</span><span class="demo">示意</span></div><span class="mode auto">价格自动</span></div>
+            <div class="row-line">
+              <div><div class="idx-name">旗舰模型篮子</div><div class="idx-sub">$/1M tokens · 示例篮子</div></div>
+              <div><div class="idx-value">−37%</div><div class="idx-chg good">YoY</div></div>
+            </div>
+            <div class="spark" id="sparkToken"></div>
+            <div class="metric-grid">
+              <div class="metric"><div class="k">OpenRouter 调用量</div><div class="v">↑ 2.4× <small>示意</small></div></div>
+              <div class="metric"><div class="k">MLPerf 每瓦吞吐</div><div class="v">+1.8× <small>示意</small></div></div>
+            </div>
+            <div class="foot"><span class="mode auto" style="padding:1px 5px">OpenRouter</span><span class="sep">·</span>排名/能效手动<span class="right">11 月</span></div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>04 · 并网与独立供电</span><span class="demo">示意</span></div><span class="mode semi">半自动</span></div>
+            <div class="row-line">
+              <div><div class="idx-name">EIA 月度新增装机</div><div class="idx-sub">天然气 / 核电 / 储能</div></div>
+              <div><div class="idx-value">2.4 <small style="font-size:12px">GW</small></div><div class="idx-chg">10 月</div></div>
+            </div>
+            <div class="bars">
+              <div class="br"><span class="nm">天然气</span><div class="track"><i style="width:58%;background:var(--power)"></i></div><span class="vv">1.4</span></div>
+              <div class="br"><span class="nm">核电</span><div class="track"><i style="width:13%;background:var(--power)"></i></div><span class="vv">0.3</span></div>
+              <div class="br"><span class="nm">储能</span><div class="track"><i style="width:29%;background:var(--power)"></i></div><span class="vv">0.7</span></div>
+            </div>
+            <div class="metric-grid">
+              <div class="metric"><div class="k">PJM 容量价</div><div class="v">待录入 <small>手动</small></div></div>
+              <div class="metric"><div class="k">GEV backlog</div><div class="v">待录入 <small>手动</small></div></div>
+            </div>
+            <div class="foot"><span class="mode semi" style="padding:1px 5px">EIA</span><span class="sep">·</span>拍卖/订单手动<span class="right">10 月</span></div>
+          </div>
+
+          <div class="note-card"><b>为什么有「手动」：</b>电话会口径、个券 YTM、并网公告没有稳定免费 API；自动数据也会单独标注截至日，不与人工判断混在一起。</div>
+          <div class="src">数据：FRED（12-02）、腾讯美股（12-03）、SEC EDGAR、OpenRouter；示意项待接入。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 详情 ─────────────────────────────────────────── -->
+  <div class="frame">
+    <p class="cap">② 详情样例 <span>算力融资阀门 · 双轴 + 手动快照</span></p>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>5G ▮▮▮</span></div>
+        <div class="appbar">
+          <div class="ic">←</div>
+          <div class="title">算力融资阀门</div>
+          <div class="ic">↻</div>
+        </div>
+        <div class="body">
+          <div class="hero">
+            <div class="lb"><span>10Y 美债收益率</span><span class="mode" style="background:rgba(255,138,125,.18);color:#ffd1ca">警戒线之上</span></div>
+            <div class="big">5.07%</div>
+            <div class="hsub">1Y 分位 90% · 高于 5.00% 已 7bp。Baa−10Y 1.55%（1Y 28%）——利率在收紧，信用还没慌。</div>
+            <div class="pct-wrap">
+              <div class="pct-label"><span>1Y 低位</span><span>1Y 高位</span></div>
+              <div class="pct-track"><i style="left:90%"></i></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>10Y 与 Baa 利差 · 3 年</span><span class="real">真实</span></div><span class="xs" style="font-size:9px;color:var(--muted)">12-02</span></div>
+            <div class="chart" id="rateChart"></div>
+            <div class="legend-row">
+              <span><i class="line env"></i>10Y 美债</span>
+              <span><i class="line real"></i>Baa−10Y（右）</span>
+              <span><i class="line dash"></i>5.00% 警戒线</span>
+            </div>
+          </div>
+
+          <div class="metric4">
+            <div class="m4"><div class="k">10Y 美债</div><div class="v">5.07%</div><div class="s">1Y 分位 90% · 真实</div></div>
+            <div class="m4"><div class="k">Baa−10Y</div><div class="v">1.55%</div><div class="s">1Y 分位 28% · 真实</div></div>
+            <div class="m4"><div class="k">HY OAS</div><div class="v">3.48%</div><div class="s">1Y 96% · 仅 3 年</div></div>
+            <div class="m4"><div class="k">IG OAS</div><div class="v">0.94%</div><div class="s">1Y 96% · 仅 3 年</div></div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>高杠杆算力主体</span><span class="real">价格真实</span></div><span class="mode auto">自动</span></div>
+            <div class="table">
+              <div class="tr th"><span>标的</span><span>最新</span><span>角色</span></div>
+              <div class="tr"><span>CRWV</span><span>$52.68</span><span>算力</span></div>
+              <div class="tr"><span>ORCL</span><span>$105.65</span><span>云</span></div>
+              <div class="tr"><span>HYG</span><span>$76.24</span><span>高收益</span></div>
+              <div class="tr"><span>OBDC</span><span>$10.74</span><span>BDC</span></div>
+              <div class="tr"><span>ARCC</span><span>$18.90</span><span>BDC</span></div>
+            </div>
+            <div class="src">最新收盘 12-03；只做价格与相对走势，不把股价当 CDS。</div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>手动快照</span><span class="demo">历史记录</span></div><span class="mode manual">手动</span></div>
+            <div class="snapshot">
+              <div class="snap"><div class="k">CoreWeave 2031 YTM</div><div class="v">15–16%</div><div class="s">10 月中 · Bondsupermart</div></div>
+              <div class="snap"><div class="k">CDS 5Y</div><div class="v" style="font-size:13px;white-space:nowrap">1,000–1,200<span style="font-size:9px">bp</span></div><div class="s">机构报价 · 仅记录</div></div>
+            </div>
+            <button class="ghost">更新本周快照</button>
+          </div>
+
+          <div class="note-card"><b>口径：</b>HY / IG OAS 仅最近 3 年（ICE 授权），长历史用 Baa−10Y 代理；CoreWeave 个券与 CDS 没有免费 API，按周手动记录，并保留来源与日期。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame">
+    <p class="cap">③ 录入与确认 <span>手动快照 / 半自动核对</span></p>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>5G ▮▮▮</span></div>
+        <div class="appbar">
+          <div class="ic">←</div>
+          <div class="title">数据快照</div>
+          <div class="ic">＋</div>
+        </div>
+        <div class="body">
+          <div class="note-card" style="margin-top:0"><b>刷新只更新自动/半自动。</b>手动数据从这里录入；保存后保留历史，不覆盖旧值。</div>
+          <div class="seg"><div class="on">手动录入</div><div>待确认 2</div></div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>待确认 · SEC 分部</span><span class="mode semi">半自动</span></div><span class="xs" style="font-size:9px;color:var(--muted)">10-Q</span></div>
+            <div class="confirm-row"><div><b>MSFT 云收入</b><div class="src" style="margin-top:0">2026-09-30 · XBRL</div></div><span class="ok">已解析</span></div>
+            <div class="confirm-row"><div><b>AWS 分部标签</b><div class="src" style="margin-top:0">标签变化，需确认映射</div></div><span class="warn">需修正</span></div>
+            <button class="ghost">确认 1 项入库</button>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>手动快照</span><span class="mode manual">手动</span></div></div>
+            <div class="field"><div class="lb">指标</div><div class="input row"><span>CoreWeave 2031 YTM</span><span>▾</span></div></div>
+            <div class="field"><div class="lb">数值</div><div class="input row"><span>15.8</span><span>%</span></div></div>
+            <div class="field"><div class="lb">截至日期</div><div class="input">2026-10-15</div></div>
+            <div class="field"><div class="lb">来源</div><div class="input row"><span>Bondsupermart</span><span style="color:var(--primary);font-weight:800">打开 ↗</span></div></div>
+            <div class="field"><div class="lb">备注</div><div class="input" style="height:38px;color:var(--muted)">2031 到期；收益率区间 15–16%</div></div>
+            <button class="save-btn">保存为新快照</button>
+          </div>
+
+          <div class="note-card"><b>半自动：</b>解析成功后仍需你点「确认入库」；失败时表单会带出上次值，改完保存即可。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame">
+    <p class="cap">④ AI 更新快照 <span>成功可撤销 / 失败不更新</span></p>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>5G ▮▮▮</span></div>
+        <div class="appbar">
+          <div class="ic">←</div>
+          <div class="title">AI 更新快照</div>
+          <div class="ic">⚙</div>
+        </div>
+        <div class="body">
+          <div class="card">
+            <div class="ct"><div class="left"><span>使用的 AI 档案</span></div><span class="mode auto">已配置</span></div>
+            <div class="row-line"><div><div class="idx-name" style="font-size:13px">DeepSeek · deepseek-chat</div><div class="idx-sub">复用「AI 资产报告」档案；可在 设置 → AI 档案 切换</div></div></div>
+            <div class="src">只发送公开市场数据；不含持仓、用户信息、手动备注。Key 只进请求头。</div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>本次更新 · 12-07 09:41</span></div><span class="mode auto">已应用</span></div>
+            <div class="confirm-row"><div><b>① 抓取公开源</b><div class="src" style="margin-top:0">FRED / 腾讯 / OpenRouter</div></div><span class="ok">3/3 ✓</span></div>
+            <div class="confirm-row"><div><b>② 应用计算数值</b><div class="src" style="margin-top:0">分位、篮子价格由应用算，AI 不改写</div></div><span class="ok">✓</span></div>
+            <div class="confirm-row"><div><b>③ DeepSeek 归纳</b><div class="src" style="margin-top:0">严格 JSON · temperature 0</div></div><span class="ok">✓</span></div>
+            <div class="confirm-row"><div><b>④ 校验</b><div class="src" style="margin-top:0">字段 / 单位 / 日期 / 来源域名 / 区间</div></div><span class="ok">12/12 ✓</span></div>
+            <div class="confirm-row"><div><b>⑤ 单事务提交</b><div class="src" style="margin-top:0">手动值 3 项未动</div></div><span class="ok">✓</span></div>
+          </div>
+
+          <div class="card">
+            <div class="ct"><div class="left"><span>变更摘要</span></div><span class="xs" style="font-size:9px;color:var(--muted)">vs 12-02</span></div>
+            <div class="table">
+              <div class="tr th"><span>指标</span><span>旧 → 新</span><span>来源</span></div>
+              <div class="tr"><span>10Y</span><span>4.94 → 5.07%</span><span>自动</span></div>
+              <div class="tr"><span>Baa−10Y</span><span>1.58 → 1.55%</span><span>自动</span></div>
+              <div class="tr"><span>HY OAS</span><span>3.47 → 3.48%</span><span>自动</span></div>
+              <div class="tr"><span>Token</span><span>$4.10 → $3.92</span><span>自动</span></div>
+              <div class="tr"><span>融资判读</span><span>“利率偏紧”</span><span>AI</span></div>
+            </div>
+            <button class="ghost">撤销本次更新</button>
+          </div>
+
+          <div class="card" style="border-color:color-mix(in srgb, var(--sent) 45%, var(--hair))">
+            <div class="ct"><div class="left"><span>失败态示例</span><span class="demo">示意</span></div><span class="mode manual">未更新</span></div>
+            <div class="idx-name" style="font-size:13px">本次未更新，保留 12-02 快照</div>
+            <div class="idx-sub" style="margin-top:4px">原因：DeepSeek 返回内容不是合法 JSON（第 ③ 步）。已抓取的数据未写入。</div>
+            <div class="metric-grid">
+              <button class="ghost" style="margin-top:0">重试</button>
+              <button class="ghost" style="margin-top:0">只刷新行情</button>
+            </div>
+          </div>
+
+          <div class="note-card"><b>设置项：</b>「更新前先预览」默认关闭——关闭时一键应用、可撤销最近一次；打开后先看变更摘要再点「应用」。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note-block">
+    <h3>这页怎么读</h3>
+    <p>四层不合成一个分数。每一层回答一个独立问题，方向经常相反：利率紧、信用未慌、商业化待确认、电力待更新，本身就是有用信息。</p>
+    <ul>
+      <li><b>商业化</b>：云分部营业利润率 + 剔除头部实验室的订单增速。</li>
+      <li><b>融资</b>：10Y、Baa 利差、HY/IG OAS、CRWV/ORCL/HYG 价格。</li>
+      <li><b>成本</b>：OpenRouter 模型价格、调用量、MLPerf 每瓦吞吐。</li>
+      <li><b>电力</b>：EIA 月度装机、PJM 容量价、GEV/BE/VRT 订单。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>自动 / 半自动 / 手动</h3>
+    <table>
+      <tr><th>层级</th><th>指标</th><th>数据源</th></tr>
+      <tr><td><b>自动</b></td><td>10Y、Baa−10Y、3Y HY/IG OAS</td><td>FRED CSV</td></tr>
+      <tr><td><b>自动</b></td><td>CRWV / ORCL / HYG / OBDC / ARCC</td><td>腾讯美股日 K</td></tr>
+      <tr><td><b>自动</b></td><td>模型 API 单价</td><td>OpenRouter 公开 API</td></tr>
+      <tr><td><b>半自动</b></td><td>云分部收入/营业利润</td><td>SEC 10-Q XBRL 实例</td></tr>
+      <tr><td><b>半自动</b></td><td>月度新增装机</td><td>EIA-860M XLSX</td></tr>
+      <tr><td><b>手动</b></td><td>剔除头部实验室订单、RPO</td><td>财报电话会</td></tr>
+      <tr><td><b>手动</b></td><td>CoreWeave YTM / CDS</td><td>Bondsupermart / 机构</td></tr>
+      <tr><td><b>手动</b></td><td>调用量份额、MLPerf、Epoch</td><td>OpenRouter 排名 / MLCommons</td></tr>
+      <tr><td><b>手动</b></td><td>PJM / ERCOT / FERC、公司 backlog</td><td>官网公告 / 财报</td></tr>
+    </table>
+  </div>
+
+  <div class="note-block">
+    <h3>实测约束（决定为什么不做全自动）</h3>
+    <ul>
+      <li><b>FRED</b>：`BAMLH0A0HYM2`、`BAMLC0A0CM` 都只有 2023-12 起的 795 条，ICE 授权限制；长历史只能用 `BAA10Y`。</li>
+      <li><b>SEC</b>：分部数据在 10-Q 的 XBRL 实例里，需维护公司/segment 映射；合并利润可直接取。</li>
+      <li><b>LBNL</b>：页面被 Cloudflare 挡，App 不能直接抓；按年手动或随版本更新。</li>
+      <li><b>TRACE / Bondsupermart</b>：403/登录，个券 YTM 只能人工。</li>
+      <li><b>OpenRouter</b>：定价 API 可用；调用量份额没有稳定公开 API，页面抓取有结构/条款风险。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>v1 建议</h3>
+    <p><b>先做自动层，再做半自动，手动快照最后。</b></p>
+    <ul>
+      <li>第 1 批：FRED + 腾讯价格 + OpenRouter 定价 → 融资卡、成本卡；无 DB 迁移。</li>
+      <li>第 2 批：SEC 云分部 XBRL + EIA-860M → 商业化卡、电力卡；季度/月度刷新。</li>
+      <li>第 3 批：手动快照（订单口径、YTM、PJM/backlog）+ 来源/日期字段。</li>
+    </ul>
+    <p style="margin-top:8px">详情样例选了「融资阀门」（真实数据最多）。如果你更想先看商业化或电力的详情，我下一版换。</p>
+  </div>
+</div>
+
+<script>
+const DGS10 = [4.22,4.23,3.91,3.9,3.95,4.02,4.1,4.18,3.99,4.09,4.27,4.33,4.25,4.09,4.29,4.27,4.2,4.39,4.5,4.62,4.67,4.5,4.5,4.42,4.46,4.41,4.47,4.28,4.23,4.43,4.28,4.16,4.28,4.09,3.96,3.83,3.79,3.84,3.73,3.68,3.73,3.79,3.85,4.09,4.08,4.25,4.37,4.3,4.42,4.27,4.23,4.22,4.4,4.59,4.57,4.68,4.61,4.63,4.58,4.49,4.47,4.4,4.16,4.22,4.31,4.34,4.23,4.15,4.38,4.41,4.19,4.3,4.49,4.48,4.47,4.37,4.41,4.38,4.26,4.35,4.43,4.44,4.4,4.23,4.27,4.33,4.26,4.23,4.05,4.05,4.15,4.15,4.18,4.03,3.98,3.99,4.1,4.08,4.13,4.0,4.11,4.14,4.12,4.14,4.17,4.19,4.3,4.24,4.28,4.16,4.09,4.05,4.09,4.21,4.26,4.33,4.33,4.29,4.29,4.3,4.42,4.36,4.46,4.57,4.45,4.47,4.45,4.46,4.38,4.48,4.62,4.6,4.65,4.7,4.72,4.72,4.7,4.75,4.8,5.0,4.96,5.26,5.27,5.19,5.13,5.05,4.9,5.1,5.04,4.94,5.07];
+const BAA10Y = [1.71,1.61,1.57,1.65,1.62,1.63,1.63,1.61,1.61,1.6,1.56,1.49,1.55,1.59,1.53,1.53,1.5,1.49,1.45,1.46,1.45,1.49,1.48,1.48,1.46,1.47,1.46,1.52,1.55,1.56,1.56,1.56,1.65,1.68,1.8,1.74,1.69,1.71,1.73,1.74,1.67,1.65,1.62,1.54,1.53,1.51,1.46,1.38,1.42,1.42,1.4,1.41,1.39,1.39,1.45,1.46,1.46,1.43,1.45,1.45,1.46,1.48,1.61,1.64,1.63,1.64,1.76,2.02,1.9,1.93,1.88,1.95,1.82,1.82,1.83,1.8,1.74,1.77,1.8,1.67,1.72,1.73,1.69,1.75,1.74,1.69,1.73,1.8,1.76,1.68,1.67,1.64,1.65,1.71,1.67,1.65,1.72,1.75,1.79,1.78,1.76,1.73,1.78,1.75,1.75,1.7,1.65,1.61,1.63,1.66,1.67,1.73,1.74,1.84,1.81,1.76,1.75,1.73,1.71,1.68,1.7,1.65,1.62,1.59,1.57,1.51,1.53,1.51,1.55,1.55,1.6,1.6,1.62,1.64,1.64,1.68,1.62,1.58,1.55,1.43,1.39,1.47,1.46,1.44,1.46,1.49,1.57,1.47,1.61,1.58,1.55];
+const TOKEN = [100,98,101,96,94,97,93,90,92,88,86,89,85,82,84,80,78,81,77,74,76,72,70,73,69,66,68,64,62,65,61,59,60,57,55,58,54,52,53,50,49,51,48,46,47,45,44,46,43,42,44,41,40,42,39,38,40,37,36,38,35,34,36,33,32,34,31,30,32,29,28,30,27,26,28,25,24,26,23,22,24,21,20,22,19,18,20,17,16,18,15,14,16,13,12,14,11,10,12,9,8,10,7,6,8,5,4,6,3,2,4,1,0];
+const $$ = (id) => document.getElementById(id);
+
+function linePath(vals, xFn, yFn) {
+  return vals.map((v, i) => `${i ? 'L' : 'M'}${xFn(i).toFixed(2)},${yFn(v).toFixed(2)}`).join(' ');
+}
+function spark(id, vals, min, max, color, threshold) {
+  const el = $$(id);
+  if (!el) return;
+  const w = 340, h = 36, p = 2;
+  const n = vals.length;
+  const x = i => p + i * (w - p * 2) / (n - 1);
+  const y = v => p + (h - p * 2) * (1 - (v - min) / (max - min));
+  let s = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">`;
+  if (threshold != null) {
+    s += `<line x1="${p}" y1="${y(threshold)}" x2="${w - p}" y2="${y(threshold)}" stroke="var(--sent)" stroke-width="1" stroke-dasharray="3 4" opacity=".65"/>`;
+  }
+  s += `<path d="${linePath(vals, x, y)}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s += `<circle cx="${x(n - 1)}" cy="${y(vals[n - 1])}" r="2.7" fill="${color}"/>`;
+  s += '</svg>';
+  el.innerHTML = s;
+}
+function renderRateChart() {
+  const el = $$('rateChart');
+  if (!el) return;
+  const W = 340, H = 186, L = 30, R = 35, T = 13, B = 23;
+  const min1 = 3.6, max1 = 5.4, min2 = 1.2, max2 = 2.0;
+  const n = DGS10.length;
+  const x = i => L + i * (W - L - R) / (n - 1);
+  const y1 = v => T + (H - T - B) * (1 - (v - min1) / (max1 - min1));
+  const y2 = v => T + (H - T - B) * (1 - (v - min2) / (max2 - min2));
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const yy = T + (H - T - B) * i / 4;
+    s += `<line x1="${L}" y1="${yy}" x2="${W - R}" y2="${yy}" stroke="var(--hair)" stroke-width="1"/>`;
+  }
+  const y5 = y1(5);
+  s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${y5 - T}" fill="var(--sent)" opacity=".055"/>`;
+  s += `<line x1="${L}" y1="${y5}" x2="${W - R}" y2="${y5}" stroke="var(--sent)" stroke-width="1" stroke-dasharray="4 4"/>`;
+  s += `<text x="${L + 2}" y="${T + 9}" font-size="7.5" fill="var(--sent)">≥ 5.00 警戒区</text>`;
+  [3.5, 4.0, 4.5, 5.0].forEach(v => {
+    s += `<text x="${L - 3}" y="${y1(v) + 2.5}" text-anchor="end" font-size="7.5" fill="var(--muted)">${v.toFixed(1)}</text>`;
+  });
+  [1.2, 1.5, 1.8].forEach(v => {
+    s += `<text x="${W - R + 3}" y="${y2(v) + 2.5}" font-size="7.5" fill="var(--muted)">${v.toFixed(1)}</text>`;
+  });
+  s += `<path d="${linePath(DGS10, x, y1)}" fill="none" stroke="var(--env)" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s += `<path d="${linePath(BAA10Y, x, y2)}" fill="none" stroke="var(--real)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s += `<circle cx="${x(n - 1)}" cy="${y1(DGS10[n - 1])}" r="2.8" fill="var(--env)"/>`;
+  s += `<circle cx="${x(n - 1)}" cy="${y2(BAA10Y[n - 1])}" r="2.5" fill="var(--real)"/>`;
+  s += `<text x="${L}" y="${H - 5}" font-size="8" fill="var(--muted)">2023-12</text>`;
+  s += `<text x="${W / 2}" y="${H - 5}" text-anchor="middle" font-size="8" fill="var(--muted)">2025</text>`;
+  s += `<text x="${W - R}" y="${H - 5}" text-anchor="end" font-size="8" fill="var(--muted)">2026-12</text>`;
+  s += '</svg>';
+  el.innerHTML = s;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('theme') === 'dark') {
+    document.documentElement.dataset.theme = 'dark';
+    $$('themeBtn').textContent = '切换浅色预览';
+  }
+  spark('sparkRates', DGS10, 3.6, 5.4, 'var(--env)', 5.0);
+  spark('sparkToken', TOKEN, 0, 105, 'var(--real)', null);
+  renderRateChart();
+  const btn = $$('themeBtn');
+  btn.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    btn.textContent = dark ? '切换深色预览' : '切换浅色预览';
+  });
+});
+</script>
+</body>
+</html>

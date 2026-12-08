@@ -6,7 +6,10 @@ import com.yingjing.pfa.core.security.AiSecretStore
 import com.yingjing.pfa.core.security.DatabaseAiSecretStore
 import com.yingjing.pfa.data.ai.AiSettingsStore
 import com.yingjing.pfa.data.ai.AiSettingsStoreImpl
+import com.yingjing.pfa.data.capex.CapexSettingsStore
+import com.yingjing.pfa.data.capex.CapexSettingsStoreImpl
 import com.yingjing.pfa.data.notification.AndroidAlertNotifier
+import com.yingjing.pfa.data.repository.CapexRepositoryImpl
 import com.yingjing.pfa.data.repository.AiReportRecordRepositoryImpl
 import com.yingjing.pfa.data.repository.AlertRepositoryImpl
 import com.yingjing.pfa.data.repository.FxRepositoryImpl
@@ -27,6 +30,7 @@ import com.yingjing.pfa.data.sync.ThemeStoreImpl
 import com.yingjing.pfa.domain.alert.AlertNotifier
 import com.yingjing.pfa.domain.repository.AiReportRecordRepository
 import com.yingjing.pfa.domain.repository.AlertRepository
+import com.yingjing.pfa.domain.repository.CapexRepository
 import com.yingjing.pfa.domain.repository.FxRepository
 import com.yingjing.pfa.domain.repository.HoldingRepository
 import com.yingjing.pfa.domain.repository.HousePriceRepository
@@ -118,4 +122,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindMarketMacroRepository(impl: MarketMacroRepositoryImpl): MarketMacroRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCapexRepository(impl: CapexRepositoryImpl): CapexRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCapexSettingsStore(impl: CapexSettingsStoreImpl): CapexSettingsStore
 }

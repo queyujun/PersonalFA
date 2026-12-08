@@ -1,9 +1,11 @@
 package com.yingjing.pfa.di
 
 import com.yingjing.pfa.data.remote.CommodityRemote
+import com.yingjing.pfa.data.remote.CapexRemote
 import com.yingjing.pfa.data.remote.CryptoQuoteRemote
 import com.yingjing.pfa.data.ai.AiRemote
 import com.yingjing.pfa.data.ai.OpenAiCompatRemote
+import com.yingjing.pfa.data.remote.DefaultCapexRemote
 import com.yingjing.pfa.data.remote.DefaultMacroSeriesRemote
 import com.yingjing.pfa.data.remote.DefaultMarketSeriesRemote
 import com.yingjing.pfa.data.remote.EastmoneyFundNavRemote
@@ -80,4 +82,8 @@ abstract class RemoteModule {
     @Binds
     @Singleton
     abstract fun bindMacroSeriesRemote(impl: DefaultMacroSeriesRemote): MacroSeriesRemote
+
+    @Binds
+    @Singleton
+    abstract fun bindCapexRemote(impl: DefaultCapexRemote): CapexRemote
 }

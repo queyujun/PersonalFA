@@ -54,7 +54,7 @@ class SqlCipherMigrationTest {
                     .addMigrations(*DatabaseMigrations.ALL).allowMainThreadQueries().build()
                 try {
                     val db = room.openHelper.writableDatabase
-                    assertEquals(14, db.version)
+                    assertEquals(15, db.version)
                     db.query("SELECT value FROM app_meta WHERE `key`='migration-test'").use { c ->
                         assertTrue(c.moveToFirst()); assertEquals("preserved", c.getString(0))
                     }

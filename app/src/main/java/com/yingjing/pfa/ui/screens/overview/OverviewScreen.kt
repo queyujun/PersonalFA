@@ -45,6 +45,7 @@ import com.yingjing.pfa.ui.components.PieSlice
 import com.yingjing.pfa.ui.components.StackedAreaSeries
 import com.yingjing.pfa.ui.components.StackedAreaTrendChart
 import com.yingjing.pfa.ui.format.MoneyFormat
+import com.yingjing.pfa.ui.screens.capex.CapexEntryCard
 import com.yingjing.pfa.ui.screens.market.MarketEntryCard
 import com.yingjing.pfa.ui.theme.LocalBrandColors
 import com.yingjing.pfa.ui.theme.LocalSemanticColors
@@ -60,6 +61,7 @@ fun OverviewScreen(
     onOpenAiReport: () -> Unit = {},
     onOpenAiInsight: () -> Unit = {},
     onOpenMarket: () -> Unit = {},
+    onOpenCapex: () -> Unit = {},
     viewModel: OverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -87,6 +89,10 @@ fun OverviewScreen(
         // 市场情绪入口：综合恐慌温度 + 关键指数，点击进入恐慌指数页（与持仓无关，空持仓也显示）。
         Spacer(Modifier.height(12.dp))
         MarketEntryCard(onOpen = onOpenMarket)
+
+        // AI 资本开支：四层观察独立页；与持仓无关，空持仓也显示。
+        Spacer(Modifier.height(12.dp))
+        CapexEntryCard(onOpen = onOpenCapex)
 
         // AI 助手双入口：报告（可导出长文）+ 持仓分析（聚焦问题与建议）。空持仓时禁用。
         // IntrinsicSize.Min + fillMaxHeight：两卡高度取较高者，文案换行也不会高低不齐。

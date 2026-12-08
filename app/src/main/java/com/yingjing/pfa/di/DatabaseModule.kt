@@ -8,6 +8,7 @@ import com.yingjing.pfa.data.local.AlertDao
 import com.yingjing.pfa.data.local.AppDatabase
 import com.yingjing.pfa.data.local.AppMetaDao
 import com.yingjing.pfa.data.local.CategorySnapshotDao
+import com.yingjing.pfa.data.local.CapexSnapshotDao
 import com.yingjing.pfa.data.local.DatabaseMigrations
 import com.yingjing.pfa.data.local.HoldingDao
 import com.yingjing.pfa.data.local.HousePriceDao
@@ -73,4 +74,7 @@ object DatabaseModule {
 
     @Provides
     fun provideMarketSeriesDao(database: AppDatabase): MarketSeriesDao = database.marketSeriesDao()
+
+    @Provides
+    fun provideCapexSnapshotDao(database: AppDatabase): CapexSnapshotDao = database.capexSnapshotDao()
 }

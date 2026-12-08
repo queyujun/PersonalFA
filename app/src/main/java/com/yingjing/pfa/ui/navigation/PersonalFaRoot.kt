@@ -64,6 +64,7 @@ import com.yingjing.pfa.domain.model.SyncSource
 import com.yingjing.pfa.ui.screens.alerts.AlertsScreen
 import com.yingjing.pfa.ui.screens.ai.AiInsightScreen
 import com.yingjing.pfa.ui.screens.ai.AiReportScreen
+import com.yingjing.pfa.ui.screens.capex.CapexScreen
 import com.yingjing.pfa.ui.screens.overview.OverviewScreen
 import com.yingjing.pfa.ui.screens.overview.TrendDetailScreen
 import com.yingjing.pfa.ui.screens.portfolio.AddTypePickerScreen
@@ -100,6 +101,7 @@ private const val ROUTE_AI_REPORT = "ai_report"
 private const val ROUTE_AI_INSIGHT = "ai_insight"
 private const val ROUTE_SUB_FORM = "subscription_form?subId={subId}"
 private const val ROUTE_MARKET = "market"
+private const val ROUTE_CAPEX = "capex"
 private const val ROUTE_MACRO_DETAIL = "macro_detail/{id}"
 private const val ROUTE_FEAR = "fear_index"
 private const val ROUTE_FEAR_DETAIL = "fear_index_detail/{id}"
@@ -264,6 +266,7 @@ fun PersonalFaRoot(rootViewModel: RootViewModel = hiltViewModel()) {
                     onOpenAiReport = { navController.navigate(ROUTE_AI_REPORT) },
                     onOpenAiInsight = { navController.navigate(ROUTE_AI_INSIGHT) },
                     onOpenMarket = { navController.navigate(ROUTE_MARKET) },
+                    onOpenCapex = { navController.navigate(ROUTE_CAPEX) },
                 )
             }
             composable(TopDestination.Portfolio.route) {
@@ -366,6 +369,13 @@ fun PersonalFaRoot(rootViewModel: RootViewModel = hiltViewModel()) {
                     onOpenMacro = { id -> navController.navigate("macro_detail/${id.code}") },
                     onOpenFearDetail = { id -> navController.navigate("fear_index_detail/${id.code}") },
                     onOpenFearIndex = { navController.navigate(ROUTE_FEAR) },
+                )
+            }
+            // AI 资本开支：四层观察 + 手动快照 + DeepSeek 判读。
+            composable(ROUTE_CAPEX) {
+                CapexScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenAiSettings = { navController.navigate(ROUTE_AI_SETTINGS) },
                 )
             }
             composable(

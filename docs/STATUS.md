@@ -2,7 +2,100 @@
 
 > 给「下一次会话」看的交接文档。优先阅读下面的续接入口；后文排查过程中的旧状态不代表当前状态。
 
-## 下次会话续接入口（2026-12-04，UI 重设计）
+## 下次会话续接入口（2026-12-08，AI 资本开支云端服务 Phase 1）
+
+- 用户的云服务计划已审核通过：`C:\Users\dque\.claude\plans\cosmic-mixing-twilight.md`。决策：独立 FastAPI + Docker、官方源 + Tavily + DeepSeek、每日轻量搜索、云端定时 + App 拉取、用户执行部署。
+- **Phase 1 服务端已实现，未部署**：新增 `server/`（Python 3.12 / FastAPI / SQLite WAL）。
+  - 确定性源：FRED（DGS10/BAA10Y/HY/IG，4 条并发）、腾讯美股（CRWV/ORCL/HYG/OBDC/ARCC）、OpenRouter（付费模型中位价 + 数量）。
+  - 快照：`snapshots`/`evidence`/`runs`/`usage_daily`/`search_cache` 表；keep-last-good + stale + warnings；`SnapshotDoc` 与 App code/单位契约一致。
+  - API：`/api/capex/v1/snapshots/latest`（Bearer + ETag/304）、history、status、admin refresh、`/healthz` `/readyz`；单 worker 限流。
+  - 调度/运维：APScheduler 07:00 Asia/Shanghai、flock + `job_key` 幂等、CLI `doctor` / `run --now --dry-run` / `backup`、Dockerfile/compose、Nginx/Caddy、backup 脚本、README runbook。
+- **测试**：`cd server && uv run pytest -q` → **11 passed**（契约、FRED/Tencent/OpenRouter 解析、keep-last-good/stale、Bearer/ETag/304/query-token 拒绝）。
+- **真实 smoke**：`doctor` 中腾讯/OpenRouter 可达；FRED 在本机 ReadTimeout（4 条已并发，最坏 20s）；`run --now --dry-run` 生成 partial 快照（5 个价格 + token 两个指标，FRED 4 项标 missing）。这是预期的单源降级；需在 Aliyun 上再跑 `doctor` 验证 FRED。
+- **未做**：Tavily + DeepSeek 抽取（Phase 2）；App 的 `pullRemote`/同步 UI（按计划等 App v1 真机验收后再改，避免两批混在工作区）；Docker 未在本机运行（本机无 Docker），部署由用户执行。
+- 部署前置：安装 Docker；`.env` 填 `CAPEX_APP_TOKEN_SHA256`/`CAPEX_ADMIN_TOKEN_SHA256`；Nginx 子域名 + 证书；大陆 ECS 先验证 Tavily 可达性（Phase 2 前）。
+
+## 上一批续接入口（2026-12-07，AI 资本开支 v1 实现）
+
+- v1 已实现：独立「AI 资本开支」页 + 总览入口 + 自动行情 + 手动快照 + DeepSeek 判读 + 撤销/预览。**未提交，等真机验收。**
+- **DB v15**：新增单表 `capex_snapshots`（id / createdAt / asOfEpochDay / method / payloadJson / model / summary，createdAt 索引），`MIGRATION_14_15` 只建表 + 索引；`DatabaseMigrations.ALL` 已注册；`15.json` 已导出并加入 `.gitignore` 白名单。快照用 JSON 存指标/四层判读，避免 v1 就拆多表。
+- **自动源**：`CapexRemote` 抓腾讯美股（CRWV/ORCL/HYG/OBDC/ARCC）+ OpenRouter `/api/v1/models`（付费模型混合价中位数、模型数）；`CapexRepositoryImpl` 复用 `MacroSeriesRemote.fetchFred` 抓 FRED DGS10/BAA10Y/BAMLC0A0HYM2/BAMLC0A0CM。行情写入既有 `market_series_points`（`capex_*` seriesCode），无额外迁移。
+- **AI 更新**：复用「AI 资产报告」的 DeepSeek 档案（baseUrl/model/protocol/key）；应用先抓数、计算数值，再让模型输出严格 JSON 四层判读；`CapexAiParser` 校验四层、长度、warnings；失败/非法 JSON/来源不完整一律不写快照，旧快照保留。**只把自动行情发给模型，手动录入值不发送**；key 只进 Authorization。
+- **手动/撤销/预览**：底部录入面板写 6 个手动字段（云利润率、剔除头部实验室订单增速、CoreWeave YTM、PJM 容量价、GEV backlog、EIA 月度装机）；手动快照保留最新自动值与 AI 判读；`capex_settings` DataStore 的「更新前先预览」默认关，预览态 `applyPending` 才落库；撤销删除最新快照。
+- **UI**：`ui/screens/capex/`（Screen/ViewModel/EntryCard/Format），`MarketTheme` + `GlassCard`；总览 `CapexEntryCard`；路由 `capex`；字符串 74 个 key × 默认/简中/港繁（`values-en` 缺失时回退默认英文）。
+- **测试**：**715 个单测全绿**（699 + 16：解析/校验/编解码/格式化/仓库失败语义与“手动值不进 prompt”/14→15 迁移）；`:app:compileDebugAndroidTestKotlin` 通过。
+- APK：`apk/RICHWIN-AI资本开支-20261207.apk`（92,274,130 字节；SHA-256 `5992127063b41939643e19eed349b1612ee4c06480629fc9df561c8de9da2b79`）。
+- 待真机验证：总览入口、首次刷新（FRED/腾讯/OpenRouter 网络）、DeepSeek AI 更新、失败保留旧快照、手动录入、撤销、预览开关、深色/浅色。
+- 已知 v1 边界：SEC 分部 / EIA / PDF / 电话会抽取留 v2；10Y 折线只画 3 年；预览显示四层判读摘要，不做逐指标 diff；AUTO 刷新保留上次 AI 判读，重跑 AI 才刷新判读。数据库未 destructive fallback。
+
+## 上一批续接入口（2026-12-07，AI 快照集成可行性）
+
+- 用户新需求：把「查询 AI capex 快照」集成进 APK；用户提供 key；点击更新后应用去查询并按结果更新；失败则不更新；同时保留手动输入。
+- 结论：**可做**，但采用「**应用抓公开源 + LLM 只做抽取/归纳**」，不依赖模型网页搜索。原因：现有 `OpenAiCompatRemote` 只支持 Chat Completions / Responses 的 messages/instructions，不含 provider 的 web_search 工具；标准 OpenAI 兼容接口不会浏览网页；付费/登录源（Bondsupermart/TRACE）模型也拿不到。
+- 可复用：`AiSettingsStore` + `AiSecretStore`（key 已 AES/GCM 加密、绝不进 prompt/备份/日志）；`AiProfile` 的 baseUrl/model/protocol；`OpenAiCompatRemote.complete()` 做一次性 JSON 抽取；baseUrl 已强制 https。
+- 设计要点：
+  - 应用先确定性抓 FRED / 腾讯 / OpenRouter / SEC XBRL / EIA 等公开数据；数值类由应用自己算，LLM 不得改写。
+  - LLM 只输出严格 JSON（缺失=null + sourceUrl + quote），用于电话会/PDF/公告等非结构化文本；JSON 校验 + 区间校验 + 来源域名校验。
+  - 更新走 staging：抓取 → 解析 → 校验 → 预览 diff → 单事务提交；任一步失败保留上一份成功快照，不写半成品。
+  - 手动输入与 AI 共用快照存储，method=AUTO/AI/MANUAL；AI 不覆盖手动值，半自动字段默认进「待确认」。
+  - 新增 `capex_snapshots` + `capex_metric_values`（或等价快照表），DB v15；只新增表。
+  - UI：`刷新行情`（自动）与 `AI 更新快照`分开；失败显示「本次未更新，保留 12-02 快照」；设置页复用 AI 档案。
+- 用户已定（2026-12-07）：① key 用 **DeepSeek**，直接复用「AI 资产报告」已配置的 AI 档案（设置 → AI 档案），不新增 key 入口；② **默认一键更新 + 可撤销最近一次**，「更新前先预览」作为设置项（默认关）；③ 其余按建议：自动行情可单独刷新，AI/半自动部分全有或全无；v1 = 自动源（FRED/腾讯/OpenRouter）+ 手动快照表单 + AI 更新框架 + DB v15，v2 = SEC/EIA/PDF/电话会抽取，v3 = 可选 web_search。
+- 设计稿 `design/ai-capex-mockup.html` 已补 **④「AI 更新快照」**：使用的 AI 档案（DeepSeek · deepseek-chat）、五步流程（抓取 → 应用计算 → DeepSeek 归纳 → 校验 → 单事务提交）、变更摘要 + 撤销、失败态（保留旧快照 + 重试/只刷新行情）、预览设置说明。
+- **仍未改 App 代码**，等用户 review 设计稿 ① ~ ④ 后开始 v1 实现。
+
+## 上一批续接入口（2026-12-05，AI 资本开支设计稿 review）
+
+- 用户新需求：四个 AI 资本开支指标——企业级 AI 商业化、长端美债与算力信用、单位 Token 成本与能效、美国并网与独立供电。
+- 已完成可行性分析：四项都能做，但**不能全自动**。硬约束：FRED 的 `BAMLH0A0HYM2` / `BAMLC0A0CM` 都只有 2023-12 起 795 条（ICE 授权），长历史只能用 `BAA10Y`；SEC 分部数据在 10-Q 的 XBRL 实例里，需要按公司维护 segment 映射；LBNL 被 Cloudflare 挡；FINRA TRACE / Bondsupermart 不可自动；OpenRouter 定价 API 可用，但调用量份额 / Artificial Analysis / MLPerf 需手动或半自动。
+- 来源清单：`design/ai-capex-sources.md`（新增，未提交）。逐项列出手动/半自动字段、官方入口、更新频率、能否自动获取，以及「我能帮到哪一步」。关键约束：CoreWeave 有 9.0% 与 9.75% 两笔 2031 年债，YTM 不能混用；PJM/ERCOT 要区分实际出清与模拟/申请与获批；LBNL/TRACE/Bondsupermart 不适合 App 直连。
+- 设计稿：`design/ai-capex-mockup.html`（新增，未提交）。含总览四卡（商业化 / 融资 / Token / 电力）+ 「算力融资阀门」详情样例（真实 FRED + 腾讯价格双轴图）+ ③「录入与确认」面板（手动快照表单 / 半自动待确认，来源可「打开 ↗」）；自动/半自动/手动标注、数据口径表与 v1 批次建议；加 `?theme=dark` 可直接看深色。
+- 输入模型：**刷新只更新自动/半自动**，不会覆盖手动值。半自动（SEC 分部 / EIA）解析成功后进入「待确认」，用户确认或修正后才入库；手动数据走「数据快照」表单，字段为指标 / 数值 / 单位 / 截至日期 / 来源 / 备注，保存为新快照并保留历史。
+- 存储影响：手动快照需要新增一张表（metricCode / value / unit / asOf / source / note / updatedAt），对应 **DB v15 迁移**；只新增表，不改已有表。若坚持零迁移，只能先用 app 文件存 JSON，但历史查询/备份/来源字段会更差，不推荐。
+- 设计选择（待用户 review）：独立「AI 资本开支」页；四层不合成单一分数；详情样例先做融资阀门；v1 先自动层（FRED + 腾讯 + OpenRouter），第 2 批 SEC 分部 + EIA，第 3 批手动快照。
+- 实测数据（2026-12-02/03）：10Y 5.07%（1Y 90%）、Baa−10Y 1.55%（1Y 28%）、HY OAS 3.48%（1Y 96%，仅 3 年）、IG OAS 0.94%（1Y 96%，仅 3 年）；CRWV 52.68、ORCL 105.65、HYG 76.24、OBDC 10.74、ARCC 18.90；OpenRouter 当前 468 个模型有公开定价。
+- **本轮只出设计稿，未改 App 代码**。等用户 review 方向后，再按批次实现；如需改详情样例、入口位置或指标清单再调整。
+- 工作区现状：资产配色 A 已实现（`Color.kt` / `SemanticColors.kt` / 测试 / APK 已出，待真机验收，未提交）；`OverviewScreen.kt` 红线修复仍未提交；两个设计稿均未跟踪。
+
+## 上一批续接入口（2026-12-04，资产配色 A 落地）
+
+- 用户选定 **A「矿物光谱」**，已落地浅色 + 深色两套分类色与自定义组合色。
+- 改动：
+  - `Color.kt`：Cat1–Cat9 + CustomCombo 换为 A 浅色值；注释改为「矿物光谱」。
+  - `SemanticColors.kt`：深色变体换为 A 深色值（同色相提亮）；注释同步。
+  - `SemanticColorsTest`：新增 `categoryColorsKeepChartContrastOnPaper`（9 类 + 自定义组合对暖纸页面底 / 炭纸卡片底均 ≥3:1）；HSL 明度函数改名；浅色常量测试名去掉 “Legacy”。
+- 测试：**699 个单元测试全绿**（698 + 1 对比度回归）。
+- APK：`apk/RICHWIN-资产配色A-20261204.apk`（91,602,498 字节；SHA-256 `27659d033199b13e2e6c9db8012f7d46849f9e8a3c13ff5220d284a0537a3e57`）。
+- 待真机验证：总览饼图 / 9 层堆叠面积、走势详情多线、资产列表色点、深色模式。**连带影响**：头像底色（Cat1–Cat7）与提醒徽标（cat2 严重 / cat4 警告）会跟着换色；重点看提醒的警告/严重色是否还能接受，若不行下一步拆成独立提醒语义色。
+- 工作区未提交；真机认可后再提交。拟提交信息：`feat: 资产分类配色改为矿物光谱 A（暖纸/炭纸双套）`。上一轮红线修复的 `OverviewScreen.kt` 仍单独等验收，拟提交 `fix: 总览净值卡移除顶部红色书脊线`。
+- 数据库未动，仍 v14；无迁移。
+
+## 上一批续接入口（2026-12-04，资产分类配色 review）
+
+- 用户反馈：总览「净值走势 / 资产分布」里各类资产的颜色不舒服，要求出**两套新的更美观方案**，**先 review，不要先改代码**。
+- 设计稿：`design/asset-palette-two-options.html`（新增，未提交）。含当前色板对照、A/B 各自浅色暖纸 + 深色炭纸的 9 类色板、饼图、9 层堆叠面积、对比度/色差/色盲模拟说明与待确认项。
+- **方案 A「矿物光谱」**（推荐用于暖纸，低饱和大地色）：
+  - 浅色：房产 `#3F6F8C` / 存款 `#A9653F` / 股票 `#3E4E8F` / 黄金 `#A87A1E` / 国债 `#A34F66` / 区块链 `#237A6D` / 公司股权 `#8A5A86` / 场外基金 `#55682A` / 其他 `#6F747D`；自定义组合 `#C2559B`。
+  - 深色：`#8FB6CE` / `#E3A27D` / `#82A0E0` / `#E9C46A` / `#D98FA3` / `#5FC0B0` / `#C49BD0` / `#B5C47A` / `#B7BCC5`；自定义组合 `#E07AB8`。
+  - 指标：浅色对比度 3.26–6.63；九色最小 ΔE 17.5（房产/其他）；深色对比度 6.49–10.12，最小 ΔE 14.1（房产/场外基金）。红绿色盲模拟最差 3.1（区块链/其他），存款/基金经调深后升到 7.1。
+- **方案 B「现代光谱」**（备选，高饱和、色相拉得更开）：
+  - 浅色：`#2A6699` / `#C05E24` / `#5343B8` / `#A97A12` / `#C24F6B` / `#0B7F73` / `#8E438F` / `#3F8544` / `#6E7886`；自定义组合 `#D94FA0`。
+  - 深色：`#7FB8E8` / `#F29A6A` / `#9A8BFF` / `#F2CC66` / `#F08AA0` / `#3FD0BE` / `#D07FD4` / `#86D08A` / `#AEB6C2`；自定义组合 `#FF6FC8`。
+  - 指标：浅色对比度 3.26–6.23，最小 ΔE 25.9；深色对比度 6.05–10.96，最小 ΔE 23.4；红绿色盲下 B 浅色相对最稳（最差 3.7，区块链/其他），B 深色最差 0.8（区块链/其他）。
+- 共同原则：股票不用绿（A 靛蓝 / B 紫蓝），黄金赭/琥珀，国债玫，区块链青，股权紫，基金橄榄/绿，其他灰；**自定义组合用洋红单独区分**。A/B 类别语义映射一致。
+- 实现影响（待用户选定后）：只改 `ui/theme/Color.kt` 的 Cat1–Cat9 + `CustomCombo` 与 `SemanticColors.kt` 深色变体；同步 `SemanticColorsTest`。连带影响：`AvatarCircle` 用 Cat1–Cat7 做头像底色；`AlertsScreen` 用 cat4/cat2 表示警告/严重，会跟着变——若不想动提醒色，建议拆成独立语义色。
+- **review 阶段未改任何 Kotlin 代码**；用户已选 A，落地记录见上一条。
+- 工作区现状：本轮配色改动（`Color.kt` / `SemanticColors.kt` / `SemanticColorsTest.kt` / `STATUS.md` / 设计稿）未提交；上一轮「净值卡红线修复」的 `OverviewScreen.kt` 也未提交，均等真机验收。
+
+## 上一批续接入口（2026-12-04，净值卡红线修复）
+
+- 真机反馈：总览「总资产净值」卡顶部有一条朱红线，看起来像没被墨色盖住。
+- 原因：上一批 UI 重设计给 hero 加的 3dp 品牌色「书脊」（暖纸主题下为朱红），不是渲染 bug。
+- 修复：移除该 3dp 线，hero 恢复整块墨色；无其他视觉/行为改动。
+- 测试：**698 个单元测试全绿**；APK：`apk/RICHWIN-暖纸极光-修复-20261204.apk`（91,602,498 字节；SHA-256 `e845e48ceba472bf8f5d440d6568d32c5a315cb40fd5b28a07f8d4e04ddd415f`）。
+- 工作区未提交，等真机验收后单独提交：`fix: 总览净值卡移除顶部红色书脊线`。
+
+## 上一批续接入口（2026-12-04，UI 重设计）
 
 - 承接市场状态批次；按用户选择落地 **「B 暖纸基底 + A 市场/恐慌页；数字用 B；底部导航 B」**。
 - 主题与 token：
@@ -133,7 +226,7 @@
 
 
 ## 一句话现状
-个人金融资产管理 Android App，P0–P6 + 新股(IPO) + 净值走势详情(含自定义组合) + 资产页分组增强(含折叠状态保留) + 负债自动还款 + 设置中心 + 房产指数自动估算 + 多语言国际化(中/英/繁) + 实物金/其他/场外基金三类资产 + 场外基金净值在线抓取 + 加密主备容灾(CoinGecko→OKX 备路) + 应用锁(切回重新认证) + AI 助手（资产报告 + 持仓分析：Responses 双协议 / 历史记录 / Markdown 渲染增强 / 备份纳入 / SSE 流式实时输出 / 多配置档案·Key 加密入库 / 报告语气档 / 截断检测+max_tokens 档案设置） + 设置页隐私宣言 + 订阅管理（底部第 5 Tab）+ 国际财经快讯提醒 + 提醒删除 + 房产估算提示改进（数据库 12→13 无损迁移完成）+ **P7 深色模式细化（已提交）** + **恐慌指数（已提交）** + **市场状态四层仪表盘（环境/实体/情绪/趋势 + 10 个新指标，DB 仍 v14，待真机验收）**，**UI 重设计（暖纸基底 + 极光市场页，默认主题暖纸，待真机验收）**，**698 个单元测试全绿**，最新 debug APK 已产出（`apk/RICHWIN-暖纸极光-20261204.apk`）。此前各批提交已由用户全部推送，本地与 origin/main 同步；当前市场状态批次在工作区待验收提交。
+个人金融资产管理 Android App，P0–P6 + 新股(IPO) + 净值走势详情(含自定义组合) + 资产页分组增强(含折叠状态保留) + 负债自动还款 + 设置中心 + 房产指数自动估算 + 多语言国际化(中/英/繁) + 实物金/其他/场外基金三类资产 + 场外基金净值在线抓取 + 加密主备容灾(CoinGecko→OKX 备路) + 应用锁(切回重新认证) + AI 助手（资产报告 + 持仓分析：Responses 双协议 / 历史记录 / Markdown 渲染增强 / 备份纳入 / SSE 流式实时输出 / 多配置档案·Key 加密入库 / 报告语气档 / 截断检测+max_tokens 档案设置） + 设置页隐私宣言 + 订阅管理（底部第 5 Tab）+ 国际财经快讯提醒 + 提醒删除 + 房产估算提示改进（数据库 12→13 无损迁移完成）+ **P7 深色模式细化（已提交）** + **恐慌指数（已提交）** + **市场状态四层仪表盘（环境/实体/情绪/趋势 + 10 个新指标，DB 仍 v14，待真机验收）**，**UI 重设计（暖纸基底 + 极光市场页，默认主题暖纸，待真机验收）**，**698 个单元测试全绿**，最新 debug APK 已产出（`apk/RICHWIN-暖纸极光-修复-20261204.apk`，红线修复版）。此前各批提交已由用户全部推送，本地与 origin/main 同步；当前市场状态批次在工作区待验收提交。
 
 ## 本机构建（关键：无系统级 JDK/SDK，用仓库外 portable 工具链）
 ```bash

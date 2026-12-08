@@ -15,8 +15,9 @@ import androidx.room.RoomDatabase
         SubscriptionEntity::class,
         AiReportRecordEntity::class,
         MarketSeriesPointEntity::class,
+        CapexSnapshotEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun subscriptionDao(): SubscriptionDao
     abstract fun aiReportRecordDao(): AiReportRecordDao
     abstract fun marketSeriesDao(): MarketSeriesDao
+    abstract fun capexSnapshotDao(): CapexSnapshotDao
 
     companion object {
         const val NAME = "pfa.db"

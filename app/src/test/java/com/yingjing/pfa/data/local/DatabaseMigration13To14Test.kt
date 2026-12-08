@@ -98,14 +98,14 @@ class DatabaseMigration13To14Test {
         }
 
     @Test
-    fun migrate13To14_preservesAllRows_createsSeriesTable_andReopens() = runTest {
+    fun migrate13ToCurrent_preservesAllRows_createsSeriesTable_andReopens() = runTest {
         val tables = buildV13()
         assertTrue("v13 应含 9 张业务表", tables.size == 9 && "ai_report_records" in tables)
         val expected = tables.associateWith { rowsRaw(it) }
 
         val migrated = current()
         val sql = migrated.openHelper.writableDatabase
-        assertEquals(14, sql.version)
+        assertEquals(15, sql.version)
         tables.forEach { assertEquals(it, expected[it], rows(sql, it)) }
 
         // 新表结构：3 列 + 复合主键 (seriesCode, epochDay)

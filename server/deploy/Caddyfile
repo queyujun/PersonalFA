@@ -1,0 +1,6 @@
+# Alternative if this host has no Nginx. Do not run Caddy on 80/443
+# while the existing web server owns those ports.
+capex.example.com {
+    reverse_proxy 127.0.0.1:8010
+    encode gzip
+}

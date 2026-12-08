@@ -48,6 +48,34 @@ object DatabaseMigrations {
         }
     }
 
+    /**
+     * 14→15：仅新增 AI 资本开支快照表，不触碰任何既有表。
+     * 快照含公开市场数据 + 人工判读，不含用户身份/持仓。
+     */
+    val MIGRATION_14_15: Migration = object : Migration(14, 15) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `capex_snapshots` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `createdAt` INTEGER NOT NULL,
+                    `asOfEpochDay` INTEGER NOT NULL,
+                    `method` TEXT NOT NULL,
+                    `payloadJson` TEXT NOT NULL,
+                    `model` TEXT,
+                    `summary` TEXT
+                )
+                """.trimIndent(),
+            )
+            database.execSQL(
+                """
+                CREATE INDEX IF NOT EXISTS `index_capex_snapshots_createdAt`
+                ON `capex_snapshots` (`createdAt`)
+                """.trimIndent(),
+            )
+        }
+    }
+
     /** 全部已验证迁移（按版本顺序）；DatabaseModule 与测试共用，避免漏注册。 */
-    val ALL: Array<Migration> get() = arrayOf(MIGRATION_12_13, MIGRATION_13_14)
+    val ALL: Array<Migration> get() = arrayOf(MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
 }

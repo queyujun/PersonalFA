@@ -42,8 +42,19 @@ schemas/
 /app/schemas/com.yingjing.pfa.data.local.historical.HistoricalV12Database/*
 !/app/schemas/com.yingjing.pfa.data.local.AppDatabase/13.json
 !/app/schemas/com.yingjing.pfa.data.local.AppDatabase/14.json
+!/app/schemas/com.yingjing.pfa.data.local.AppDatabase/15.json
 !/app/schemas/com.yingjing.pfa.data.local.historical.HistoricalV12Database/12.json
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Python server (PFA capex service)
+server/.env
+server/data/
+server/*.db
+server/*.db-*
+server/.venv/
+server/.pytest_cache/
+server/**/__pycache__/
+server/.ruff_cache/
