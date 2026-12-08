@@ -14,10 +14,12 @@
 - **真实 smoke**：`doctor` 中腾讯/OpenRouter 可达；FRED 在本机 ReadTimeout（4 条已并发，最坏 20s）；`run --now --dry-run` 生成 partial 快照（5 个价格 + token 两个指标，FRED 4 项标 missing）。这是预期的单源降级；需在 Aliyun 上再跑 `doctor` 验证 FRED。
 - **未做**：Tavily + DeepSeek 抽取（Phase 2）；App 的 `pullRemote`/同步 UI（按计划等 App v1 真机验收后再改，避免两批混在工作区）；Docker 未在本机运行（本机无 Docker），部署由用户执行。
 - 部署前置：安装 Docker；`.env` 填 `CAPEX_APP_TOKEN_SHA256`/`CAPEX_ADMIN_TOKEN_SHA256`；Nginx 子域名 + 证书；大陆 ECS 先验证 Tavily 可达性（Phase 2 前）。
+- **已提交（2026-12-08，本地 3 个提交，未 push）**：`25f2aa3` 配色 A → `5363cd8` 红线修复 → `e22c17a` AI 资本开支 v1 + 服务端 Phase 1。App v1 真机验收已通过。
+- 下一步：① 用户在阿里云按 `server/README.md` 部署 Phase 1；② App 同步接入（`CapexMethod.REMOTE`、`pullRemote`）；③ Phase 2 Tavily + DeepSeek。
 
 ## 上一批续接入口（2026-12-07，AI 资本开支 v1 实现）
 
-- v1 已实现：独立「AI 资本开支」页 + 总览入口 + 自动行情 + 手动快照 + DeepSeek 判读 + 撤销/预览。**未提交，等真机验收。**
+- v1 已实现：独立「AI 资本开支」页 + 总览入口 + 自动行情 + 手动快照 + DeepSeek 判读 + 撤销/预览。**已真机验收，于 2026-12-08 提交（`e22c17a`）。**
 - **DB v15**：新增单表 `capex_snapshots`（id / createdAt / asOfEpochDay / method / payloadJson / model / summary，createdAt 索引），`MIGRATION_14_15` 只建表 + 索引；`DatabaseMigrations.ALL` 已注册；`15.json` 已导出并加入 `.gitignore` 白名单。快照用 JSON 存指标/四层判读，避免 v1 就拆多表。
 - **自动源**：`CapexRemote` 抓腾讯美股（CRWV/ORCL/HYG/OBDC/ARCC）+ OpenRouter `/api/v1/models`（付费模型混合价中位数、模型数）；`CapexRepositoryImpl` 复用 `MacroSeriesRemote.fetchFred` 抓 FRED DGS10/BAA10Y/BAMLC0A0HYM2/BAMLC0A0CM。行情写入既有 `market_series_points`（`capex_*` seriesCode），无额外迁移。
 - **AI 更新**：复用「AI 资产报告」的 DeepSeek 档案（baseUrl/model/protocol/key）；应用先抓数、计算数值，再让模型输出严格 JSON 四层判读；`CapexAiParser` 校验四层、长度、warnings；失败/非法 JSON/来源不完整一律不写快照，旧快照保留。**只把自动行情发给模型，手动录入值不发送**；key 只进 Authorization。
