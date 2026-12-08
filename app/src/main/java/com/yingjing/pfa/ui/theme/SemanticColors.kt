@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * 数据语义色（涨跌 / 分类 / 自定义组合）：按深浅模式提供两套取值，
- * 浅色 = [Color.kt] 既有常量（零视觉回归），深色 = 往亮调的变体（在暗背景上保证对比度）。
+ * 浅色 = [Color.kt] 暖纸「矿物光谱」，深色 = 同色相往亮调的变体（在炭纸背景上保证对比度）。
  *
  * 与 [BrandColors] 同构：由 [PersonalFaTheme] 解析后经 [LocalSemanticColors] 分发，
  * 自绘图表 / 纯函数取色统一从 Local 读取，不直接引用顶层常量（顶层常量保留作浅色值）。
@@ -40,7 +40,7 @@ val LocalSemanticColors = staticCompositionLocalOf {
     SemanticColorsLight
 }
 
-/** 浅色套：直接复用 [Color.kt] 顶层常量，视觉与既有版本完全一致。 */
+/** 浅色套：直接复用 [Color.kt] 顶层常量（暖纸「矿物光谱」）。 */
 val SemanticColorsLight = SemanticColors(
     gain = GainRed,
     loss = LossGreen,
@@ -57,22 +57,21 @@ val SemanticColorsLight = SemanticColors(
 )
 
 /**
- * 深色套：同色相往亮提（对齐深色 error 0xFFE34948 与 BrandColors 深色粉彩的亮度带），
- * 九分类色保持色相错开，走势 / 饼图在暗背景上依旧可辨。
+ * 深色套：同色相往亮提，九分类色保持色相错开，走势 / 饼图在炭纸背景上依旧可辨。
  */
 val SemanticColorsDark = SemanticColors(
     gain = Color(0xFFEF6E6E),
     loss = Color(0xFF57D867),
-    cat1 = Color(0xFF9CC8EC), // 房产 — 浅天蓝提亮
-    cat2 = Color(0xFFF2BC93), // 存款 — 浅橙提亮
-    cat3 = Color(0xFF9BD8B2), // 股票 — 浅草绿提亮
-    cat4 = Color(0xFFF4D488), // 黄金 — 浅金黄提亮
-    cat5 = Color(0xFFEAAEBF), // 国债 — 浅玫粉提亮
-    cat6 = Color(0xFFCED98A), // 区块链 — 浅黄绿提亮
-    cat7 = Color(0xFFB4A9E4), // 公司股权 — 浅紫提亮
-    cat8 = Color(0xFF8CDCCB), // 场外基金 — 浅松青提亮
-    cat9 = Color(0xFFB9C0CB), // 其他 — 浅灰蓝提亮
-    customCombo = Color(0xFFD98FD3),
+    cat1 = Color(0xFF8FB6CE), // 房产 — 矿物蓝提亮
+    cat2 = Color(0xFFE3A27D), // 存款 — 陶土提亮
+    cat3 = Color(0xFF82A0E0), // 股票 — 靛蓝提亮
+    cat4 = Color(0xFFE9C46A), // 黄金 — 赭黄提亮
+    cat5 = Color(0xFFD98FA3), // 国债 — 玫瑰提亮
+    cat6 = Color(0xFF5FC0B0), // 区块链 — 松石提亮
+    cat7 = Color(0xFFC49BD0), // 公司股权 — 紫水晶提亮
+    cat8 = Color(0xFFB5C47A), // 场外基金 — 橄榄提亮
+    cat9 = Color(0xFFB7BCC5), // 其他 — 石墨提亮
+    customCombo = Color(0xFFE07AB8),
     fearVeryLow = Color(0xFF5FD49A),
     fearLow = Color(0xFFA6DE8C),
     fearNeutral = Color(0xFFB4BCC8),

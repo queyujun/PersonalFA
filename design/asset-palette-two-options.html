@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>盈睿伴 · 资产分类配色两套方案（Review）</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --page:#E9E5DC;--ink:#181B22;--ink2:#555A66;--muted:#8A8F9A;--hair:#D9D4CA;
+    --paper:#F2ECDF;--paper-card:#FFFCF4;--paper-line:#E6DBC8;
+    --coal:#14110D;--coal-card:#211C15;--coal-line:#362C20;
+    --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --serif:Georgia,"Songti SC","Noto Serif SC",serif;
+  }
+  body{font-family:var(--font);background:var(--page);color:var(--ink);padding:34px 24px 80px;-webkit-font-smoothing:antialiased}
+  .head{max-width:1360px;margin:0 auto 26px}
+  .head h1{font-size:29px;font-weight:900;letter-spacing:.2px}
+  .head .sub{color:var(--ink2);margin-top:8px;font-size:14px;line-height:1.8;max-width:1100px}
+  .tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+  .tag{background:#FFFCF8;border:1px solid var(--hair);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--ink2)}
+  .tag b{color:var(--ink)}
+  .group{max-width:1360px;margin:0 auto 44px}
+  .group-head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .group-head .no{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--muted)}
+  .group-head h2{font-size:21px;font-weight:900}
+  .group-head .desc{font-size:13px;color:var(--ink2);line-height:1.7;max-width:900px}
+  .rec{font-size:10px;font-weight:800;letter-spacing:.4px;border-radius:999px;padding:4px 9px;background:#1E2330;color:#F7F1E3;white-space:nowrap}
+  .rec.alt{background:#EFE7D9;color:#5A5142;border:1px solid #D9CFBE}
+  .palette-pair{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 16px}
+  .palette-box{flex:1 1 520px;border-radius:16px;padding:14px 16px}
+  .palette-box.light{background:var(--paper);border:1px solid var(--paper-line);color:#1E2330}
+  .palette-box.dark{background:var(--coal);border:1px solid var(--coal-line);color:#F3ECDF}
+  .palette-box .pt{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;opacity:.75;margin-bottom:9px}
+  .swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .swatch{display:flex;align-items:center;gap:8px;min-width:0}
+  .swatch i{width:26px;height:26px;border-radius:8px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+  .swatch .nm{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .swatch .hx{font-size:9.5px;opacity:.65;font-variant-numeric:tabular-nums}
+  .panels{display:flex;gap:18px;flex-wrap:wrap;align-items:stretch}
+  .panel{flex:1 1 600px;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .panel.light{background:var(--paper);border:1px solid var(--paper-line);color:#1E2330}
+  .panel.dark{background:var(--coal);border:1px solid var(--coal-line);color:#F3ECDF}
+  .panel-head{display:flex;align-items:baseline;justify-content:space-between}
+  .panel-head b{font-size:13.5px;letter-spacing:.3px}
+  .panel-head span{font-size:10.5px;opacity:.6}
+  .viz{display:flex;gap:18px;align-items:center}
+  .donut{width:190px;height:190px;flex:none}
+  .donut svg{width:100%;height:100%;display:block}
+  .legend{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}
+  .lg{display:flex;align-items:center;gap:7px;min-width:0;font-size:11px}
+  .lg i{width:9px;height:9px;border-radius:3px;flex:none}
+  .lg .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lg .v{font-variant-numeric:tabular-nums;opacity:.7;font-size:10px}
+  .chart-title{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;opacity:.7;margin-bottom:2px}
+  .stack{width:100%;height:150px}
+  .stack svg{width:100%;height:100%;display:block}
+  .rows{display:flex;flex-direction:column}
+  .row{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid currentColor;border-color:rgba(128,128,128,.14)}
+  .row:last-child{border-bottom:none}
+  .row i{width:10px;height:10px;border-radius:3px;flex:none}
+  .row .rn{flex:1;font-size:11.5px;font-weight:700}
+  .row .rv{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
+  .row .rp{font-size:10px;opacity:.6;width:42px;text-align:right}
+  .chosen{max-width:1360px;margin:0 auto 18px;background:#1E2330;color:#F7F1E3;border-radius:14px;padding:10px 16px;font-size:12.5px;letter-spacing:.2px}
+  .chosen b{color:#F2CC66}
+  .current{background:#FFFCF8;border:1px solid var(--hair);border-radius:18px;padding:16px 18px;margin-bottom:18px}
+  .current .ct{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .current .ct b{font-size:13.5px}
+  .current .ct span{font-size:10.5px;color:var(--muted)}
+  .cur-strip{display:flex;gap:5px;height:26px;margin-bottom:8px}
+  .cur-strip i{flex:1;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .cur-note{font-size:11.5px;color:var(--ink2);line-height:1.7}
+  .cur-note b{color:var(--ink)}
+  .notes{max-width:1360px;margin:8px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+  .note-block{background:#FFFCF8;border:1px solid var(--hair);border-radius:18px;padding:18px 20px}
+  .note-block h3{font-size:14px;font-weight:900;margin-bottom:8px}
+  .note-block p,.note-block li{font-size:12.5px;color:var(--ink2);line-height:1.8}
+  .note-block ul{padding-left:17px}
+  .note-block table{width:100%;border-collapse:collapse;margin-top:6px}
+  .note-block th,.note-block td{font-size:11.5px;color:var(--ink2);text-align:left;padding:5px 4px;border-bottom:1px solid #E7E1D7;vertical-align:top}
+  .note-block th{color:var(--muted);font-weight:700}
+  .note-block code{background:#F2EEE6;border:1px solid var(--hair);border-radius:5px;padding:1px 5px;font-size:11px}
+  @media (max-width:900px){ .panels{flex-direction:column} .viz{flex-direction:column;align-items:flex-start} .donut{width:160px;height:160px} }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>盈睿伴 · 资产分类配色两套方案</h1>
+  <p class="sub">
+    针对「净值走势（堆叠面积）」和「资产分布（饼图）」。选色不是凭好看：每套都检查了暖纸/炭纸上的对比度、9 色两两色差，并做了红绿色盲模拟——9 类无法只靠色相全部区分，所以图例、名称和百分比必须保留；B 的色相间距更大，模拟下相对更稳。语义映射保持一致：房产蓝、股票不用绿、黄金赭、国债玫、区块链青、股权紫、基金橄榄/绿、其他灰。
+  </p>
+  <div class="tags">
+    <span class="tag"><b>A</b> 矿物光谱 · 低饱和、贴暖纸</span>
+    <span class="tag"><b>B</b> 现代光谱 · 高饱和、色相拉开</span>
+    <span class="tag">浅色对比度均 ≥3.26:1（图形可用线 3:1）</span>
+    <span class="tag">两套都保留红涨绿跌/恐慌红绿，分类色不抢语义</span>
+  </div>
+  <div class="chosen"><b>2026-12-04 已采用方案 A「矿物光谱」</b> · B 保留为本页对照记录；以下内容为当时 review 稿。</div>
+</div>
+
+<div class="current">
+  <div class="ct"><b>当前配色</b><span>你觉得不舒服的那套 · 作对照</span></div>
+  <div class="cur-strip">
+    <i style="background:#6FA8D8"></i><i style="background:#E8A878"></i><i style="background:#74C498"></i>
+    <i style="background:#ECC56A"></i><i style="background:#DC8CA6"></i><i style="background:#B8C75A"></i>
+    <i style="background:#9183D6"></i><i style="background:#5DC4B0"></i><i style="background:#9DA4AE"></i>
+  </div>
+  <p class="cur-note">
+    <b>问题不在“颜色少”，而在“色相挤 + 明度齐平”：</b>存款橙、黄金黄、区块链黄绿在色相上挤在一起；
+    股票用绿色，容易和“绿跌”语义打架；9 个颜色都偏浅、对比接近，叠在暖纸上会显得糊。
+    深色变体也只是整体提亮，层次没拉开。
+  </p>
+</div>
+
+<section class="group" id="groupA"></section>
+<section class="group" id="groupB"></section>
+
+<div class="notes">
+  <div class="note-block">
+    <h3>两套的差别</h3>
+    <table>
+      <tr><th></th><th>A 矿物光谱</th><th>B 现代光谱</th></tr>
+      <tr><td>气质</td><td>低饱和、大地色、像矿物颜料</td><td>高饱和、色相拉得更开</td></tr>
+      <tr><td>最适合</td><td>暖纸 / 白天 / 长时间看资产</td><td>深色 / 极光市场页 / 图表要更跳</td></tr>
+      <tr><td>浅色最小对比</td><td>3.26:1</td><td>3.26:1</td></tr>
+      <tr><td>浅色最小色差 ΔE</td><td>17.5</td><td>25.9</td></tr>
+      <tr><td>深色最小色差 ΔE</td><td>14.1</td><td>23.4</td></tr>
+      <tr><td>风险</td><td>颜色偏沉，小面积图例不够跳</td><td>颜色更艳，暖纸大面积使用需克制</td></tr>
+    </table>
+  </div>
+
+  <div class="note-block">
+    <h3>选色原则</h3>
+    <ul>
+      <li><b>股票不用绿</b>：避免和「绿跌」混淆；A 用靛蓝、B 用紫蓝。</li>
+      <li><b>同族不相邻</b>：黄金（赭/琥珀）、存款（陶土/橙）、基金（橄榄/绿）在色相环上拉开；堆叠图相邻层也尽量不同明度。</li>
+      <li><b>明度有台阶</b>：9 色不是同一亮度，饼图和堆叠面积靠明度也能分。</li>
+      <li><b>语义稳定</b>：A/B 的类别映射一致，换色板不换含义；「自定义组合」单独用洋红，避开 9 类。</li>
+      <li><b>红绿不承担分类主语义</b>：分类色避开纯红/纯绿；涨跌仍用专用的 gain/loss。B 的场外基金是深绿，和“亏损绿”不是同一色。</li>
+      <li><b>色盲模拟的结论</b>：A 浅色的「区块链/其他」、A 深色的「房产/公司股权」、B 深色的「区块链/其他」在红绿色盲下会接近；颜色只能做第一层，图例和百分比不能省。B 浅色相对最稳。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>实现影响</h3>
+    <ul>
+      <li>只改 <code>Color.kt</code> 的 Cat1–Cat9 与「自定义组合」常量，以及 <code>SemanticColors.kt</code> 的深色变体。</li>
+      <li>饼图、堆叠面积、资产行色点、图例都读同一组颜色，<b>布局与数据逻辑不动</b>。</li>
+      <li>连带影响：<code>AvatarCircle</code> 用 Cat1–Cat7 做首字母头像底色（新色更深，白字反而更清楚）；<code>AlertsScreen</code> 用 cat4/cat2 表示警告/严重，会跟着变色。若不想动提醒色，建议把提醒的两种颜色拆成独立语义色，不跟资产分类走。</li>
+      <li>需要同步更新 <code>SemanticColorsTest</code> 的颜色断言（浅色等于常量、深色更亮、九色两两不同）。</li>
+      <li>一个很小的批次：改色 + 测试 + APK，不动数据库。</li>
+    </ul>
+  </div>
+
+  <div class="note-block">
+    <h3>需要你定</h3>
+    <ul>
+      <li>选 <b>A</b> 还是 <b>B</b>？（我倾向 A：暖纸底上更耐看；要图表更跳就选 B）</li>
+      <li>股票色接受靛蓝/紫蓝（不用绿）吗？</li>
+      <li>黄金要更偏“金”还是保持现在的赭黄？（更金会牺牲一点对比度）</li>
+      <li>“其他”保持中性灰，还是换暖灰以更贴纸感？</li>
+      <li>不建议「浅色 A + 深色 B」混搭：同一类别在两种模式下会换色相，图例记忆会断。</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const CATS = ["房产","存款","股票","黄金","国债","区块链","公司股权","场外基金","其他"];
+const VALUES = [38,14,22,9,7,5,3,1.5,0.5];
+const CURRENT = ["#6FA8D8","#E8A878","#74C498","#ECC56A","#DC8CA6","#B8C75A","#9183D6","#5DC4B0","#9DA4AE"];
+
+const P = {
+  A: {
+    name: "矿物光谱 · Mineral",
+    desc: "低饱和、偏大地色：靛蓝/陶土/赭黄/玫红/松石/紫水晶/橄榄/石墨。和暖纸底最融洽，适合白天长时间看资产分布。",
+    light: ["#3F6F8C","#A9653F","#3E4E8F","#A87A1E","#A34F66","#237A6D","#8A5A86","#55682A","#6F747D"],
+    dark:  ["#8FB6CE","#E3A27D","#82A0E0","#E9C46A","#D98FA3","#5FC0B0","#C49BD0","#B5C47A","#B7BCC5"],
+    combo: { light: "#C2559B", dark: "#E07AB8" }
+  },
+  B: {
+    name: "现代光谱 · Chromatic",
+    desc: "高饱和、色相拉得更开：钴蓝/珊瑚/紫蓝/琥珀/玫红/青绿/品红紫/绿/蓝灰。图表更跳，适合深色、极光市场页或想要更强视觉辨识度。",
+    light: ["#2A6699","#C05E24","#5343B8","#A97A12","#C24F6B","#0B7F73","#8E438F","#3F8544","#6E7886"],
+    dark:  ["#7FB8E8","#F29A6A","#9A8BFF","#F2CC66","#F08AA0","#3FD0BE","#D07FD4","#86D08A","#AEB6C2"],
+    combo: { light: "#D94FA0", dark: "#FF6FC8" }
+  }
+};
+
+// 与总览实际一致：按 AssetCategory 顺序堆叠全部 9 类（含 <2% 的细层）。
+const STACK = [
+  [37.6,37.7,37.8,37.9,38.0,38.0,38.1,38.1,38.2,38.2,38.3,38.4], // 房产
+  [14.2,14.2,14.3,14.4,14.4,14.5,14.5,14.6,14.6,14.7,14.7,14.8], // 存款
+  [21.0,21.2,21.4,20.8,21.1,21.5,21.3,21.7,21.9,21.7,22.0,22.1], // 股票
+  [8.2,8.3,8.4,8.5,8.6,8.7,8.8,8.9,9.0,9.1,9.2,9.3], // 黄金
+  [7.3,7.3,7.3,7.2,7.2,7.2,7.1,7.1,7.1,7.0,7.0,7.0], // 国债
+  [5.2,5.2,5.3,5.2,5.3,5.4,5.4,5.5,5.4,5.5,5.6,5.6], // 区块链
+  [3.1,3.1,3.1,3.2,3.2,3.2,3.2,3.3,3.3,3.3,3.3,3.3], // 公司股权
+  [1.7,1.7,1.7,1.7,1.8,1.8,1.8,1.8,1.8,1.8,1.8,1.8], // 场外基金
+  [0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8] // 其他
+];
+
+function donutSvg(pal) {
+  const cx=95, cy=95, r=66, sw=27;
+  let out=`<svg viewBox="0 0 190 190"><g transform="rotate(-90 ${cx} ${cy})">`;
+  let off=0;
+  pal.forEach((c,i)=>{
+    const v=VALUES[i];
+    const dash=Math.max(v-0.7,0.4);
+    out+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${sw}"
+      pathLength="100" stroke-dasharray="${dash} ${100-dash}" stroke-dashoffset="${-off}" stroke-linecap="butt"/>`;
+    off+=v;
+  });
+  out+='</g>';
+  out+=`<text x="${cx}" y="${cy-3}" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">¥2.85M</text>`;
+  out+=`<text x="${cx}" y="${cy+15}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">9 类资产</text></svg>`;
+  return out;
+}
+
+function stackSvg(pal) {
+  const W=330,H=150,L=6,R=6,T=8,B=16;
+  const n=STACK[0].length;
+  const max=Math.max(...STACK[0].map((_,i)=>STACK.reduce((s,a)=>s+a[i],0)));
+  const x=i=>L+(W-L-R)*i/(n-1);
+  const y=v=>T+(H-T-B)*(1-v/max);
+  let out=`<svg viewBox="0 0 ${W} ${H}">`;
+  for(let i=0;i<3;i++){
+    const yy=T+(H-T-B)*i/2;
+    out+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="currentColor" opacity=".10" stroke-dasharray="3 5"/>`;
+  }
+  // 自底向上堆叠
+  const bottoms=new Array(n).fill(0);
+  STACK.forEach((series,si)=>{
+    const color=pal[si];
+    const top=series.map((v,i)=>bottoms[i]+v);
+    let d=`M ${x(0)},${y(top[0])}`;
+    for(let i=1;i<n;i++) d+=` L ${x(i)},${y(top[i])}`;
+    for(let i=n-1;i>=0;i--) d+=` L ${x(i)},${y(bottoms[i])}`;
+    d+=' Z';
+    out+=`<path d="${d}" fill="${color}" opacity=".92" stroke="currentColor" stroke-opacity=".18" stroke-width="1"/>`;
+    for(let i=0;i<n;i++) bottoms[i]=top[i];
+  });
+  out+=`<text x="${L}" y="${H-3}" font-size="8" fill="currentColor" opacity=".55">1月</text>`;
+  out+=`<text x="${W/2}" y="${H-3}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".55">6月</text>`;
+  out+=`<text x="${W-R}" y="${H-3}" text-anchor="end" font-size="8" fill="currentColor" opacity=".55">12月</text>`;
+  out+='</svg>';
+  return out;
+}
+
+function legend(pal) {
+  return CATS.map((c,i)=>`<div class="lg"><i style="background:${pal[i]}"></i><span class="n">${c}</span><span class="v">${VALUES[i]}%</span></div>`).join('');
+}
+
+function rows(pal) {
+  const picks=[[0,"房产"],[2,"股票"],[3,"黄金"],[5,"区块链"]];
+  return picks.map(([i,n])=>`<div class="row"><i style="background:${pal[i]}"></i><span class="rn">${n}</span><span class="rv">¥${(2846300*VALUES[i]/100).toLocaleString('zh-CN',{maximumFractionDigits:0})}</span><span class="rp">${VALUES[i]}%</span></div>`).join('');
+}
+
+function panel(pal, mode, name) {
+  return `<div class="panel ${mode}">
+    <div class="panel-head"><b>${mode==='light'?'浅色 · 暖纸':'深色 · 炭纸'}</b><span>${name}</span></div>
+    <div class="viz"><div class="donut">${donutSvg(pal)}</div><div class="legend">${legend(pal)}</div></div>
+    <div><div class="chart-title"><span>净值走势 · 9 层堆叠面积</span><span>示意</span></div><div class="stack">${stackSvg(pal)}</div></div>
+    <div class="rows">${rows(pal)}</div>
+  </div>`;
+}
+
+function group(key) {
+  const d=P[key];
+  const el=document.getElementById('group'+key);
+  const badge = key==='A' ? '<span class="rec">推荐用于暖纸</span>' : '<span class="rec alt">备选 · 更高饱和</span>';
+  el.innerHTML = `
+    <div class="group-head"><span class="no">方案 ${key}</span><h2>${d.name}</h2>${badge}<span class="desc">${d.desc}</span></div>
+    <div class="palette-pair">
+      <div class="palette-box light"><div class="pt">浅色色板</div><div class="swatches">${
+        CATS.map((c,i)=>`<div class="swatch"><i style="background:${d.light[i]}"></i><div><div class="nm">${c}</div><div class="hx">${d.light[i]}</div></div></div>`).join('')
+      }<div class="swatch"><i style="background:${d.combo.light}"></i><div><div class="nm">自定义组合</div><div class="hx">${d.combo.light}</div></div></div></div></div>
+      <div class="palette-box dark"><div class="pt">深色色板</div><div class="swatches">${
+        CATS.map((c,i)=>`<div class="swatch"><i style="background:${d.dark[i]}"></i><div><div class="nm">${c}</div><div class="hx">${d.dark[i]}</div></div></div>`).join('')
+      }<div class="swatch"><i style="background:${d.combo.dark}"></i><div><div class="nm">自定义组合</div><div class="hx">${d.combo.dark}</div></div></div></div></div>
+    </div>
+    <div class="panels">${panel(d.light,'light',d.name)}${panel(d.dark,'dark',d.name)}</div>`;
+}
+
+group('A'); group('B');
+</script>
+</body>
+</html>
