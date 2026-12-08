@@ -2,10 +2,25 @@ package com.yingjing.pfa.domain.model
 
 import kotlinx.serialization.Serializable
 
-/** 快照来源：自动行情 / AI 更新 / 手动保存。 */
-enum class CapexMethod { AUTO, AI, MANUAL }
+/** 快照来源：自动行情 / AI 更新 / 手动保存 / 云端同步。 */
+enum class CapexMethod { AUTO, AI, MANUAL, REMOTE }
 
-/** 单条指标：数值、单位、截至日、来源与产生方式（auto / ai / manual）。 */
+/** 指标的溯源信息（云端快照才有；本地抓取为 null）。 */
+@Serializable
+data class CapexProvenance(
+    val kind: String,
+    val url: String,
+    val title: String? = null,
+    val quote: String? = null,
+    val retrievedAt: String? = null,
+)
+
+/**
+ * 单条指标：数值、单位、截至日、来源与产生方式。
+ *
+ * [method] 是产生方式的原始标记（auto / ai / search / manual / remote）；
+ * 旧版本写入的行没有 [confidence]/[stale]/[provenance]，全部有默认值，可直接解码。
+ */
 @Serializable
 data class CapexMetric(
     val value: Double,
@@ -14,6 +29,9 @@ data class CapexMetric(
     val source: String,
     val method: String,
     val note: String? = null,
+    val confidence: Double? = null,
+    val stale: Boolean = false,
+    val provenance: CapexProvenance? = null,
 )
 
 /** 四层判读中的一层。AI 只写文字，不改数值。 */

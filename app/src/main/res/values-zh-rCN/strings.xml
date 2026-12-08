@@ -935,4 +935,26 @@
     <string name="capex_metric_missing">—</string>
     <string name="capex_updated">快照已更新</string>
     <string name="capex_auto_summary">行情已刷新；AI 判读待更新</string>
+    <string name="capex_badge_remote">云端</string>
+    <string name="capex_sync_now">立即同步</string>
+    <string name="capex_synced">已从云端同步</string>
+    <string name="capex_sync_no_update">云端没有更新的快照</string>
+    <string name="capex_sync_not_configured">请先填写服务器地址与令牌</string>
+    <string name="capex_sync_insecure_url">服务器地址必须是 https://</string>
+    <string name="capex_sync_unauthorized">令牌被拒绝（401），请检查令牌</string>
+    <string name="capex_sync_forbidden">无权访问（403）</string>
+    <string name="capex_sync_rate_limited">请求过于频繁，请稍后再试</string>
+    <string name="capex_sync_unavailable">连不上云服务；已保留本地数据</string>
+    <string name="capex_sync_invalid">云端数据格式不正确；已保留本地数据</string>
+    <string name="capex_sync_no_snapshot">云端还没有快照</string>
+    <string name="capex_sync_section">云端同步</string>
+    <string name="capex_server_url">服务器地址</string>
+    <string name="capex_server_token">访问令牌</string>
+    <string name="capex_server_token_saved">已保存（留空则不变）</string>
+    <string name="capex_server_token_empty">未设置</string>
+    <string name="capex_server_save">保存</string>
+    <string name="capex_token_show">显示</string>
+    <string name="capex_token_hide">隐藏</string>
+    <string name="capex_last_sync">上次同步 %1$s</string>
+    <string name="capex_never_synced">尚未同步</string>
 </resources>

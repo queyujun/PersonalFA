@@ -935,4 +935,26 @@
     <string name="capex_metric_missing">—</string>
     <string name="capex_updated">Snapshot updated</string>
     <string name="capex_auto_summary">Quotes refreshed; AI note pending</string>
+    <string name="capex_badge_remote">Cloud</string>
+    <string name="capex_sync_now">Sync now</string>
+    <string name="capex_synced">Synced from cloud service</string>
+    <string name="capex_sync_no_update">Cloud has no newer snapshot</string>
+    <string name="capex_sync_not_configured">Set the server URL and token first</string>
+    <string name="capex_sync_insecure_url">Server URL must use https://</string>
+    <string name="capex_sync_unauthorized">Token rejected (401) - check the token</string>
+    <string name="capex_sync_forbidden">Access denied (403)</string>
+    <string name="capex_sync_rate_limited">Too many requests; try again later</string>
+    <string name="capex_sync_unavailable">Cloud service unreachable; local data kept</string>
+    <string name="capex_sync_invalid">Cloud response invalid; local data kept</string>
+    <string name="capex_sync_no_snapshot">Cloud has no snapshot yet</string>
+    <string name="capex_sync_section">Cloud sync</string>
+    <string name="capex_server_url">Server URL</string>
+    <string name="capex_server_token">Access token</string>
+    <string name="capex_server_token_saved">Saved (leave blank to keep)</string>
+    <string name="capex_server_token_empty">Not set</string>
+    <string name="capex_server_save">Save</string>
+    <string name="capex_token_show">Show</string>
+    <string name="capex_token_hide">Hide</string>
+    <string name="capex_last_sync">Last sync %1$s</string>
+    <string name="capex_never_synced">Never synced</string>
 </resources>

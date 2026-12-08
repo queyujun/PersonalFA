@@ -7,14 +7,20 @@ import com.yingjing.pfa.data.ai.AiSettingsStore
 import com.yingjing.pfa.data.capex.CapexAiParser
 import com.yingjing.pfa.data.capex.CapexPayloadCodec
 import com.yingjing.pfa.data.capex.CapexPromptBuilder
+import com.yingjing.pfa.data.capex.CapexRemoteMapper
+import com.yingjing.pfa.data.capex.CapexSettingsStore
 import com.yingjing.pfa.data.local.AppDatabase
 import com.yingjing.pfa.data.local.CapexSnapshotDao
 import com.yingjing.pfa.data.local.CapexSnapshotEntity
 import com.yingjing.pfa.data.local.MarketSeriesDao
 import com.yingjing.pfa.data.local.MarketSeriesPointEntity
 import com.yingjing.pfa.data.remote.CapexRemote
+import com.yingjing.pfa.data.remote.CapexSnapshotRemote
 import com.yingjing.pfa.data.remote.MacroSeriesRemote
+import com.yingjing.pfa.data.remote.RemoteSnapshotCodec
 import com.yingjing.pfa.data.remote.SeriesFetch
+import com.yingjing.pfa.data.remote.SnapshotFailure
+import com.yingjing.pfa.data.remote.SnapshotFetch
 import com.yingjing.pfa.domain.ai.AiChatResult
 import com.yingjing.pfa.domain.model.CapexLayerNote
 import com.yingjing.pfa.domain.model.CapexMethod
@@ -28,6 +34,7 @@ import com.yingjing.pfa.domain.repository.CapexFailure
 import com.yingjing.pfa.domain.repository.CapexRefreshOutcome
 import com.yingjing.pfa.domain.repository.CapexRefreshResult
 import com.yingjing.pfa.domain.repository.CapexRepository
+import com.yingjing.pfa.domain.repository.CapexSyncResult
 import com.yingjing.pfa.domain.repository.CapexUpdateResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -57,6 +64,8 @@ class CapexRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val aiRemote: AiRemote,
     private val settingsStore: AiSettingsStore,
+    private val snapshotRemote: CapexSnapshotRemote,
+    private val syncStore: CapexSettingsStore,
 ) : CapexRepository {
 
     private val lock = Mutex()
@@ -217,7 +226,116 @@ class CapexRepositoryImpl @Inject constructor(
     override suspend fun undoLatest(snapshotId: Long): Boolean = lock.withLock {
         val latest = snapshotDao.latest() ?: return false
         if (latest.id != snapshotId) return false
-        snapshotDao.deleteById(snapshotId) > 0
+        val deleted = snapshotDao.deleteById(snapshotId) > 0
+        // 撤销后必须清 watermark/ETag，否则那份远端快照永远拉不回来。
+        if (deleted) syncStore.clearRemoteWatermark()
+        deleted
+    }
+
+    // ---- 云端同步 ----
+
+    override suspend fun pullRemote(): CapexSyncResult = lock.withLock {
+        val sync = syncStore.syncState.first()
+        val serverUrl = sync.serverUrl.trim()
+        if (serverUrl.isBlank()) return CapexSyncResult.Failed(CapexFailure.REMOTE_NOT_CONFIGURED)
+        if (!serverUrl.startsWith("https://", ignoreCase = true)) {
+            return CapexSyncResult.Failed(CapexFailure.REMOTE_INSECURE_URL)
+        }
+        val token = syncStore.syncToken()
+        if (token.isNullOrBlank()) return CapexSyncResult.Failed(CapexFailure.REMOTE_NOT_CONFIGURED)
+
+        val fetch = snapshotRemote.fetchLatest(serverUrl, token, sync.lastRemoteEtag)
+        val body = when (fetch) {
+            is SnapshotFetch.NotModified -> {
+                syncStore.recordSyncSuccess(fetch.etag ?: sync.lastRemoteEtag, sync.lastRemoteGeneratedAt, nowMs())
+                return CapexSyncResult.NoNewSnapshot
+            }
+            is SnapshotFetch.Failed -> return CapexSyncResult.Failed(fetch.failure.toCapexFailure(), fetch.detail)
+            is SnapshotFetch.Body -> fetch
+        }
+
+        val remote = RemoteSnapshotCodec.decode(body.json)
+            ?: return CapexSyncResult.Failed(CapexFailure.REMOTE_BAD_PAYLOAD, "decode")
+        if (remote.schemaVersion > SUPPORTED_SCHEMA) {
+            return CapexSyncResult.Failed(CapexFailure.REMOTE_BAD_PAYLOAD, "schema ${remote.schemaVersion}")
+        }
+        // 同一个 generatedAt 已经处理过：不重复落库（服务端内容不变时 ETag 本会 304，这里是双保险）。
+        val previousGenerated = sync.lastRemoteGeneratedAt
+        if (!previousGenerated.isNullOrBlank() && remote.generatedAt.isNotBlank() &&
+            remote.generatedAt <= previousGenerated
+        ) {
+            return CapexSyncResult.NoNewSnapshot
+        }
+
+        val mapped = CapexRemoteMapper.map(remote)
+        if (mapped.payload.metrics.isEmpty() && mapped.payload.layers.isEmpty()) {
+            return CapexSyncResult.Failed(CapexFailure.REMOTE_BAD_PAYLOAD, "empty")
+        }
+        val previous = latestPayload()
+        val merged = mergeRemote(previous = previous, remote = mapped.payload)
+        if (merged.metrics.isEmpty()) {
+            return CapexSyncResult.Failed(CapexFailure.NO_DATA)
+        }
+
+        val entity = buildEntity(CapexMethod.REMOTE, merged)
+        val id = try {
+            commit(emptyList(), entity)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return CapexSyncResult.Failed(CapexFailure.DB_ERROR, e.javaClass.simpleName)
+        }
+        syncStore.recordSyncSuccess(body.etag, remote.generatedAt.ifBlank { null }, nowMs())
+        val snapshot = entity.copy(id = id).toDomain()
+            ?: return CapexSyncResult.Failed(CapexFailure.DB_ERROR, "decode-after-insert")
+        CapexSyncResult.Synced(snapshot)
+    }
+
+    /**
+     * 远端合并（优先级从高到低）：
+     * 1. 本地 manual 永远保留；
+     * 2. 远端 metric 覆盖同 code 的旧值；
+     * 3. 远端没有的 code 保留旧值；
+     * 4. layers/aiModel/aiUpdatedAt 仅当远端 `ai.updatedAt` 严格新于本地才替换。
+     */
+    private fun mergeRemote(previous: CapexPayload?, remote: CapexPayload): CapexPayload {
+        val localManual = previous?.metrics.orEmpty().filterKeys { it in CapexMetricCodes.manual }
+            .filterValues { it.method == MANUAL_METHOD }
+        val merged = previous?.metrics.orEmpty().toMutableMap()
+        // 远端带来的值覆盖旧的自动/AI/远端值，但绝不覆盖本地 manual。
+        remote.metrics.forEach { (code, metric) ->
+            if (merged[code]?.method == MANUAL_METHOD) return@forEach
+            merged[code] = metric
+        }
+        localManual.forEach { (code, metric) -> merged[code] = metric }
+
+        val remoteAiNewer = remote.aiUpdatedAt != null &&
+            (previous?.aiUpdatedAt == null || remote.aiUpdatedAt > previous.aiUpdatedAt)
+        val layers = if (remoteAiNewer && remote.layers.isNotEmpty()) remote.layers else previous?.layers.orEmpty()
+
+        return CapexPayload(
+            asOf = remote.asOf.ifBlank { previous?.asOf.orEmpty() },
+            metrics = merged,
+            layers = layers,
+            warnings = if (remoteAiNewer) remote.warnings else previous?.warnings.orEmpty(),
+            aiModel = if (remoteAiNewer) remote.aiModel ?: previous?.aiModel else previous?.aiModel,
+            aiUpdatedAt = if (remoteAiNewer) remote.aiUpdatedAt else previous?.aiUpdatedAt,
+            manualUpdatedAt = previous?.manualUpdatedAt,
+        )
+    }
+
+    private fun SnapshotFailure.toCapexFailure(): CapexFailure = when (this) {
+        SnapshotFailure.NOT_CONFIGURED -> CapexFailure.REMOTE_NOT_CONFIGURED
+        SnapshotFailure.INSECURE_URL -> CapexFailure.REMOTE_INSECURE_URL
+        SnapshotFailure.NETWORK -> CapexFailure.REMOTE_NETWORK
+        SnapshotFailure.TIMEOUT -> CapexFailure.REMOTE_TIMEOUT
+        SnapshotFailure.UNAUTHORIZED -> CapexFailure.REMOTE_UNAUTHORIZED
+        SnapshotFailure.FORBIDDEN -> CapexFailure.REMOTE_FORBIDDEN
+        SnapshotFailure.RATE_LIMITED -> CapexFailure.REMOTE_RATE_LIMITED
+        SnapshotFailure.SERVER_ERROR -> CapexFailure.REMOTE_SERVER_ERROR
+        SnapshotFailure.TOO_LARGE -> CapexFailure.REMOTE_TOO_LARGE
+        SnapshotFailure.NOT_FOUND -> CapexFailure.REMOTE_NO_SNAPSHOT
+        SnapshotFailure.BAD_PAYLOAD -> CapexFailure.REMOTE_BAD_PAYLOAD
     }
 
     // ---- 抓取 ----
@@ -398,4 +516,12 @@ class CapexRepositoryImpl @Inject constructor(
     private fun nowMs(): Long = nowMsOverride ?: System.currentTimeMillis()
 
     private fun today(): LocalDate = Instant.ofEpochMilli(nowMs()).atZone(ZoneOffset.UTC).toLocalDate()
+
+    private companion object {
+        /** 本地手动录入指标在 payload 里的 `method` 标记（服务端永不输出此值）。 */
+        const val MANUAL_METHOD = "manual"
+
+        /** 当前 App 能理解的最高远端契约版本；更高版本（破坏性改动）拒绝。 */
+        const val SUPPORTED_SCHEMA = 1
+    }
 }

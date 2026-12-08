@@ -98,7 +98,9 @@ fun CapexEntryCard(
                     when (snapshot?.method) {
                         CapexMethod.AI -> stringResource(R.string.capex_badge_ai)
                         CapexMethod.MANUAL -> stringResource(R.string.capex_badge_manual)
-                        else -> stringResource(R.string.capex_badge_auto)
+                        CapexMethod.REMOTE -> stringResource(R.string.capex_badge_remote)
+                        CapexMethod.AUTO -> stringResource(R.string.capex_badge_auto)
+                        null -> stringResource(R.string.capex_badge_auto)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

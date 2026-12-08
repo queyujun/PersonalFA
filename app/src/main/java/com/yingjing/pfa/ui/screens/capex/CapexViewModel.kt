@@ -9,6 +9,7 @@ import com.yingjing.pfa.domain.model.SeriesPoint
 import com.yingjing.pfa.domain.repository.CapexFailure
 import com.yingjing.pfa.domain.repository.CapexRefreshOutcome
 import com.yingjing.pfa.domain.repository.CapexRepository
+import com.yingjing.pfa.domain.repository.CapexSyncResult
 import com.yingjing.pfa.domain.repository.CapexUpdateResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -27,6 +28,8 @@ sealed interface CapexNotice {
     data object Updated : CapexNotice
     data object Saved : CapexNotice
     data object Undone : CapexNotice
+    data object Synced : CapexNotice
+    data object SyncNoUpdate : CapexNotice
     data class Failed(
         val failure: CapexFailure,
         val failedCodes: Set<String> = emptySet(),
@@ -40,9 +43,13 @@ data class CapexUiState(
     val series: Map<String, List<SeriesPoint>> = emptyMap(),
     val refreshing: Boolean = false,
     val updatingAi: Boolean = false,
+    val syncing: Boolean = false,
     val preview: CapexSnapshot? = null,
     val previewToken: String? = null,
     val previewBeforeApply: Boolean = false,
+    val syncServerUrl: String = "",
+    val syncTokenSet: Boolean = false,
+    val lastSyncAt: Long? = null,
     val notice: CapexNotice? = null,
 )
 
@@ -77,6 +84,72 @@ class CapexViewModel @Inject constructor(
                     )
                 }
             }
+        }
+        viewModelScope.launch {
+            settingsStore.syncState.collect { sync ->
+                val tokenSet = try {
+                    !settingsStore.syncToken().isNullOrBlank()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+                _uiState.update {
+                    it.copy(
+                        syncServerUrl = sync.serverUrl,
+                        lastSyncAt = sync.lastSyncAt,
+                        syncTokenSet = tokenSet,
+                    )
+                }
+            }
+        }
+    }
+
+    /** 页面打开时：已配置且距上次同步超过 6 小时，自动拉一次。 */
+    fun onScreenOpened() {
+        val s = _uiState.value
+        if (!s.loaded || s.syncing) return
+        if (s.syncServerUrl.isBlank() || !s.syncTokenSet) return
+        val last = s.lastSyncAt ?: 0L
+        if (System.currentTimeMillis() - last < AUTO_SYNC_INTERVAL_MS) return
+        syncNow()
+    }
+
+    /** 手动/自动拉取云端快照；失败保留本地快照。 */
+    fun syncNow() {
+        val s = _uiState.value
+        if (s.syncing) return
+        _uiState.update { it.copy(syncing = true, notice = null) }
+        viewModelScope.launch {
+            runCatching { repository.pullRemote() }
+                .onSuccess { result ->
+                    val notice = when (result) {
+                        is CapexSyncResult.Synced -> CapexNotice.Synced
+                        CapexSyncResult.NoNewSnapshot -> CapexNotice.SyncNoUpdate
+                        is CapexSyncResult.Failed -> CapexNotice.Failed(result.failure, detail = result.detail)
+                    }
+                    _uiState.update { it.copy(syncing = false, notice = notice) }
+                }
+                .onFailure { e ->
+                    if (e is CancellationException) throw e
+                    _uiState.update {
+                        it.copy(
+                            syncing = false,
+                            notice = CapexNotice.Failed(CapexFailure.REMOTE_NETWORK, detail = e.javaClass.simpleName),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun setServerUrl(url: String) {
+        viewModelScope.launch { settingsStore.setServerUrl(url) }
+    }
+
+    fun setSyncToken(token: String) {
+        viewModelScope.launch {
+            settingsStore.setSyncToken(token)
+            _uiState.update { it.copy(syncTokenSet = token.isNotBlank()) }
         }
     }
 
@@ -240,5 +313,10 @@ class CapexViewModel @Inject constructor(
 
     fun clearNotice() {
         _uiState.update { it.copy(notice = null) }
+    }
+
+    private companion object {
+        /** 打开页面时距上次同步超过 6 小时才自动拉取。 */
+        const val AUTO_SYNC_INTERVAL_MS = 6L * 60 * 60 * 1000
     }
 }

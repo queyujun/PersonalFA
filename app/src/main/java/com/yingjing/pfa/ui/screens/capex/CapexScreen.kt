@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -59,6 +60,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -109,15 +112,21 @@ private fun CapexContent(
         }
     }
 
+    // 打开页面：已配置且距上次同步超过 6 小时时自动拉一次。
+    LaunchedEffect(state.loaded) {
+        if (state.loaded) viewModel.onScreenOpened()
+    }
+
     MarketBackground {
         Column(Modifier.fillMaxSize()) {
             CapexTopBar(
-                busy = state.refreshing || state.updatingAi,
+                busy = state.refreshing || state.updatingAi || state.syncing,
                 onBack = onBack,
                 onRefresh = viewModel::refreshAuto,
+                onSync = viewModel::syncNow,
                 onSettings = { showSettings = true },
             )
-            if (state.refreshing || state.updatingAi) {
+            if (state.refreshing || state.updatingAi || state.syncing) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (!state.loaded) {
@@ -186,6 +195,12 @@ private fun CapexContent(
         CapexSettingsDialog(
             previewBeforeApply = state.previewBeforeApply,
             onPreviewChange = viewModel::setPreviewBeforeApply,
+            serverUrl = state.syncServerUrl,
+            tokenSet = state.syncTokenSet,
+            lastSyncAt = state.lastSyncAt,
+            onServerUrlChange = viewModel::setServerUrl,
+            onTokenChange = viewModel::setSyncToken,
+            onSyncNow = viewModel::syncNow,
             onOpenAiSettings = {
                 showSettings = false
                 onOpenAiSettings()
@@ -200,6 +215,7 @@ private fun CapexTopBar(
     busy: Boolean,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
+    onSync: () -> Unit,
     onSettings: () -> Unit,
 ) {
     Row(
@@ -215,6 +231,9 @@ private fun CapexTopBar(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
+        IconButton(onClick = onSync, enabled = !busy) {
+            Icon(Icons.Filled.CloudDownload, contentDescription = stringResource(R.string.capex_sync_now))
+        }
         IconButton(onClick = onRefresh, enabled = !busy) {
             if (busy) {
                 CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
@@ -602,6 +621,7 @@ private fun CapexMethodBadge(method: CapexMethod) {
         CapexMethod.AUTO -> stringResource(R.string.capex_badge_auto) to market.env
         CapexMethod.AI -> stringResource(R.string.capex_badge_ai) to semantic.cat3
         CapexMethod.MANUAL -> stringResource(R.string.capex_badge_manual) to semantic.cat4
+        CapexMethod.REMOTE -> stringResource(R.string.capex_badge_remote) to semantic.cat6
     }
     Text(
         text,
@@ -750,14 +770,27 @@ private fun CapexPreviewDialog(
 private fun CapexSettingsDialog(
     previewBeforeApply: Boolean,
     onPreviewChange: (Boolean) -> Unit,
+    serverUrl: String,
+    tokenSet: Boolean,
+    lastSyncAt: Long?,
+    onServerUrlChange: (String) -> Unit,
+    onTokenChange: (String) -> Unit,
+    onSyncNow: () -> Unit,
     onOpenAiSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var urlDraft by remember(serverUrl) { mutableStateOf(serverUrl) }
+    var tokenDraft by remember { mutableStateOf("") }
+    var showToken by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.capex_settings_title)) },
         text = {
-            Column {
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(max = 420.dp),
+            ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(R.string.capex_preview_before_apply),
@@ -766,6 +799,91 @@ private fun CapexSettingsDialog(
                     )
                     Switch(checked = previewBeforeApply, onCheckedChange = onPreviewChange)
                 }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    stringResource(R.string.capex_sync_section),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = urlDraft,
+                    onValueChange = { urlDraft = it },
+                    label = { Text(stringResource(R.string.capex_server_url)) },
+                    placeholder = { Text("https://capex.example.com") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = tokenDraft,
+                    onValueChange = { tokenDraft = it },
+                    label = { Text(stringResource(R.string.capex_server_token)) },
+                    placeholder = {
+                        Text(
+                            if (tokenSet) stringResource(R.string.capex_server_token_saved)
+                            else stringResource(R.string.capex_server_token_empty),
+                        )
+                    },
+                    singleLine = true,
+                    visualTransformation = if (showToken) VisualTransformation.None
+                    else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(onClick = { showToken = !showToken }) {
+                            Text(
+                                stringResource(
+                                    if (showToken) R.string.capex_token_hide else R.string.capex_token_show,
+                                ),
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            onServerUrlChange(urlDraft)
+                            if (tokenDraft.isNotBlank()) {
+                                onTokenChange(tokenDraft)
+                                tokenDraft = ""
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.capex_server_save))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onServerUrlChange(urlDraft)
+                            if (tokenDraft.isNotBlank()) {
+                                onTokenChange(tokenDraft)
+                                tokenDraft = ""
+                            }
+                            onSyncNow()
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.capex_sync_now))
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    lastSyncAt?.let { stringResource(R.string.capex_last_sync, formatCapexTime(it)) }
+                        ?: stringResource(R.string.capex_never_synced),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (!tokenSet) {
+                    Text(
+                        stringResource(R.string.capex_sync_not_configured),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
                 TextButton(onClick = onOpenAiSettings) {
                     Text(stringResource(R.string.capex_ai_settings))
                 }
@@ -810,6 +928,8 @@ private fun capexNoticeText(context: Context, notice: CapexNotice): String {
         CapexNotice.Updated -> context.getString(R.string.capex_updated)
         CapexNotice.Saved -> context.getString(R.string.capex_saved)
         CapexNotice.Undone -> context.getString(R.string.capex_undone)
+        CapexNotice.Synced -> context.getString(R.string.capex_synced)
+        CapexNotice.SyncNoUpdate -> context.getString(R.string.capex_sync_no_update)
         is CapexNotice.Failed -> when (notice.failure) {
             CapexFailure.NOT_CONFIGURED -> context.getString(R.string.capex_not_configured)
             CapexFailure.NO_KEY -> context.getString(R.string.capex_no_key)
@@ -819,6 +939,31 @@ private fun capexNoticeText(context: Context, notice: CapexNotice): String {
             CapexFailure.AI_INVALID -> context.getString(R.string.capex_ai_invalid)
             CapexFailure.NO_DATA -> context.getString(R.string.capex_no_data)
             CapexFailure.DB_ERROR, CapexFailure.PENDING_MISMATCH -> context.getString(R.string.capex_db_error)
+            CapexFailure.REMOTE_NOT_CONFIGURED -> context.getString(R.string.capex_sync_not_configured)
+            CapexFailure.REMOTE_INSECURE_URL -> context.getString(R.string.capex_sync_insecure_url)
+            CapexFailure.REMOTE_NETWORK, CapexFailure.REMOTE_TIMEOUT ->
+                context.getString(R.string.capex_sync_unavailable)
+            CapexFailure.REMOTE_UNAUTHORIZED -> context.getString(R.string.capex_sync_unauthorized)
+            CapexFailure.REMOTE_FORBIDDEN -> context.getString(R.string.capex_sync_forbidden)
+            CapexFailure.REMOTE_RATE_LIMITED -> context.getString(R.string.capex_sync_rate_limited)
+            CapexFailure.REMOTE_SERVER_ERROR -> context.getString(R.string.capex_sync_unavailable)
+            CapexFailure.REMOTE_TOO_LARGE, CapexFailure.REMOTE_BAD_PAYLOAD ->
+                context.getString(R.string.capex_sync_invalid)
+            CapexFailure.REMOTE_NO_SNAPSHOT -> context.getString(R.string.capex_sync_no_snapshot)
         }
     }
+}
+
+/** 上次同步时间：本地时区的 `MM-dd HH:mm`，只用于显示。 */
+private fun formatCapexTime(epochMs: Long): String {
+    val zone = java.time.ZoneId.systemDefault()
+    val dateTime = java.time.Instant.ofEpochMilli(epochMs).atZone(zone)
+    return String.format(
+        Locale.getDefault(),
+        "%02d-%02d %02d:%02d",
+        dateTime.monthValue,
+        dateTime.dayOfMonth,
+        dateTime.hour,
+        dateTime.minute,
+    )
 }

@@ -935,4 +935,26 @@
     <string name="capex_metric_missing">—</string>
     <string name="capex_updated">快照已更新</string>
     <string name="capex_auto_summary">行情已刷新；AI 判讀待更新</string>
+    <string name="capex_badge_remote">雲端</string>
+    <string name="capex_sync_now">立即同步</string>
+    <string name="capex_synced">已從雲端同步</string>
+    <string name="capex_sync_no_update">雲端沒有更新的快照</string>
+    <string name="capex_sync_not_configured">請先填寫伺服器位址與權杖</string>
+    <string name="capex_sync_insecure_url">伺服器位址必須是 https://</string>
+    <string name="capex_sync_unauthorized">權杖被拒絕（401），請檢查權杖</string>
+    <string name="capex_sync_forbidden">無權存取（403）</string>
+    <string name="capex_sync_rate_limited">請求過於頻繁，請稍後再試</string>
+    <string name="capex_sync_unavailable">連不上雲端服務；已保留本機資料</string>
+    <string name="capex_sync_invalid">雲端資料格式不正確；已保留本機資料</string>
+    <string name="capex_sync_no_snapshot">雲端還沒有快照</string>
+    <string name="capex_sync_section">雲端同步</string>
+    <string name="capex_server_url">伺服器位址</string>
+    <string name="capex_server_token">存取權杖</string>
+    <string name="capex_server_token_saved">已儲存（留空則不變）</string>
+    <string name="capex_server_token_empty">未設定</string>
+    <string name="capex_server_save">儲存</string>
+    <string name="capex_token_show">顯示</string>
+    <string name="capex_token_hide">隱藏</string>
+    <string name="capex_last_sync">上次同步 %1$s</string>
+    <string name="capex_never_synced">尚未同步</string>
 </resources>
