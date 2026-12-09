@@ -109,13 +109,19 @@ Copy backups off the host weekly (rclone/scp). A local `VACUUM INTO` does not su
 Six metrics have no free, stable API: `coreweave_ytm`, `cloud_operating_margin`,
 `ex_frontier_order_growth`, `pjm_capacity_price`, `gev_backlog`, `eia_monthly_additions`.
 Each run tries to fill the ones that are missing or stale, subject to a per-code minimum
-interval (3-45 days) and a hard cap of 5 searches per run.
+interval (3-45 days). Per-run cap is 8 on DDG (free) and 5 on Tavily (credit-budgeted),
+so with DDG all six can be attempted in one run.
+
+`cloud_operating_margin` is defined as **AWS segment operating margin only**
+(operating income / net sales from Amazon's segment report). The original
+revenue-weighted AWS+Azure+GCP average is not a number any single page states,
+so search can never find it; splitting it into three codes would change the app contract.
 
 **Search backend** is chosen with `CAPEX_SEARCH_BACKEND`:
 
 | Value | Signup | Card | Notes |
 |---|---|---|---|
-| `ddg` (default) | none | none | DuckDuckGo lite. Free. Queries must stay short — DDG answers HTTP 202 to long ones. |
+| `ddg` (default) | none | none | DuckDuckGo lite. Free. Queries must stay short — DDG answers HTTP 202 to long ones; a full Chrome UA is also rejected, keep the short one. |
 | `tavily` | required | required | Better snippets; needs `CAPEX_TAVILY_API_KEY`. Hard cap 15 credits/day, 450/month. |
 | `disabled` | — | — | Skip search entirely; the six metrics stay manual. |
 
@@ -124,6 +130,10 @@ interval (3-45 days) and a hard cap of 5 searches per run.
 - The evidence text is passed to the model as data, never as instructions.
 - `quote` must appear verbatim in the evidence **whose URL the model declared** — a quote
   copied from one result while citing another is rejected.
+- Identity is resolved from quote **plus** the declared URL, title and page text: a bond
+  page's quotable line is often just `Yield: 15.58%`, with the CUSIP living in the URL.
+  Reject terms stay strict — they are matched against quote and URL only, so a page that
+  lists two bonds does not veto the correct one.
 - Values must fall inside the registry range; NaN/inf, non-https URLs, future dates and
   dates older than two years are rejected.
 - Identity terms are enforced per metric: `coreweave_ytm` must mention `9.0%`/`2031`/CUSIP
@@ -134,6 +144,14 @@ interval (3-45 days) and a hard cap of 5 searches per run.
 
 Dates from the model are parsed leniently (`2026-11-28`, `2026-09`, `Q3 2026`,
 `September 2026`, `2026` → period end), because earnings releases rarely give a single day.
+
+When a snippet looks useless the fetcher pulls the top three pages and, for each, keeps
+only the text windows around the metric's `anchor_terms` (navigation boilerplate otherwise
+buries the number several thousand characters in).
+
+**Known limits:** `pjm_capacity_price` and `eia_monthly_additions` stay manual in practice —
+the PJM clearing price lives in a PDF and the EIA additions live in an XLSX table, neither
+of which is text-extractable without extra parsers.
 
 Inspect what today would search without spending anything:
 

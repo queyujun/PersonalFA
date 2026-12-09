@@ -393,3 +393,138 @@ def test_quarter_date_passes_extraction() -> None:
     )
     assert result.found
     assert result.as_of == date(2026, 9, 30)
+
+
+# ---- CoreWeave 两笔 2031 债的区分 ----
+# 9.0% 那笔有 RegS / 144A 两个 CUSIP（USU2069EAB66 / US21873SAC26），都要认；
+# 9.75% 那笔（US21873SAG3）必须拒。
+
+
+def test_coreweave_accepts_regs_cusip() -> None:
+    result = parse_extraction(
+        _payload(quote="CoreWeave 9% Feb 2031 bond (USU2069EAB66) yielded 15.8%"),
+        "coreweave_ytm",
+        TODAY,
+    )
+    assert result.found
+
+
+def test_coreweave_accepts_144a_cusip() -> None:
+    result = parse_extraction(
+        _payload(quote="CoreWeave 9% notes due 1 Feb 2031, CUSIP US21873SAC26, yield 15.8%"),
+        "coreweave_ytm",
+        TODAY,
+    )
+    assert result.found
+
+
+def test_coreweave_rejects_975_cusip() -> None:
+    result = parse_extraction(
+        _payload(quote="CoreWeave 9.75% notes CUSIP 21873SAG3 yielded 16.32%"),
+        "coreweave_ytm",
+        TODAY,
+    )
+    assert not result.found
+    assert result.rejection is not None and "9.75%" in result.rejection
+
+
+def test_search_queries_are_targeted() -> None:
+    """查询词决定了搜到的是哪一篇；这里钉住几个关键约束。"""
+    from app.domain.metric_codes import METRICS
+
+    assert "9%" in METRICS["coreweave_ytm"].query
+    assert "commercial" in METRICS["ex_frontier_order_growth"].query
+    assert METRICS["cloud_operating_margin"].display_name.startswith("AWS")
+    assert "residual" in METRICS["pjm_capacity_price"].query
+    assert METRICS["cloud_operating_margin"].anchor_terms
+
+
+# ---- 身份词可来自 URL / 页面正文 ----
+
+
+def test_identity_resolved_by_cusip_in_url() -> None:
+    """债券页引文常常只有 `Yield: 15.58%`，标的身份写在 URL 的 CUSIP 里。"""
+    evidence = [
+        Evidence(
+            index=1,
+            title="CoreWeave 9% Feb 2031 USD Bond | USU2069EAB66",
+            url="https://bondfish.com/en/bonds/USU2069EAB66",
+            content="CoreWeave 9% Feb 2031 USD Bond. Yield: 15.58%",
+        )
+    ]
+    result = parse_extraction(
+        {
+            "found": True, "value": 15.58, "unit": "%", "asOf": "2026-12-08",
+            "sourceUrl": "https://bondfish.com/en/bonds/USU2069EAB66",
+            "quote": "Yield: 15.58%", "confidence": 0.85,
+        },
+        "coreweave_ytm",
+        TODAY,
+        evidence,
+    )
+    assert result.found, result.rejection
+
+
+def test_identity_resolved_by_page_content() -> None:
+    """AWS 分部利润率在表格里，引文只是 `Sep 30, 2026 37.81 …`，身份在表头。"""
+    evidence = [
+        Evidence(
+            index=1,
+            title="Amazon.com (AMZN) Operating Margin by Segment",
+            url="https://stockanalysis.com/stocks/amzn/metrics/operating-margin-by-segment/",
+            content="AWS segment operating margin. Sep 30, 2026 37.81 8.17 3.28",
+        )
+    ]
+    result = parse_extraction(
+        {
+            "found": True, "value": 37.81, "unit": "%", "asOf": "2026-09-30",
+            "sourceUrl": "https://stockanalysis.com/stocks/amzn/metrics/operating-margin-by-segment/",
+            "quote": "Sep 30, 2026 37.81 8.17 3.28", "confidence": 0.8,
+        },
+        "cloud_operating_margin",
+        TODAY,
+        evidence,
+    )
+    assert result.found, result.rejection
+
+
+def test_reject_term_in_url_is_caught() -> None:
+    """别的债的 CUSIP 出现在 URL 里，即使引文没写也必须拒。"""
+    evidence = [
+        Evidence(
+            index=1,
+            title="CoreWeave 9.75% notes",
+            url="https://example.com/bond/21873SAG3",
+            content="CoreWeave 9.75% notes yielded 16.32%",
+        )
+    ]
+    result = parse_extraction(
+        {
+            "found": True, "value": 16.32, "unit": "%", "asOf": "2026-12-08",
+            "sourceUrl": "https://example.com/bond/21873SAG3",
+            "quote": "yielded 16.32% to maturity", "confidence": 0.8,
+        },
+        "coreweave_ytm",
+        TODAY,
+        evidence,
+    )
+    assert not result.found
+    assert result.rejection is not None and "rejected_term" in result.rejection
+
+
+def test_identity_missing_when_nothing_matches() -> None:
+    evidence = [
+        Evidence(index=1, title="Unrelated", url="https://x.example/a", content="Nothing relevant here.")
+    ]
+    result = parse_extraction(
+        {
+            "found": True, "value": 15.8, "unit": "%", "asOf": "2026-12-08",
+            "sourceUrl": "https://x.example/a",
+            "quote": "the note yielded 15.8% yesterday", "confidence": 0.8,
+        },
+        "coreweave_ytm",
+        TODAY,
+        evidence,
+    )
+    assert not result.found
+    assert result.rejection == "identity_term_missing"

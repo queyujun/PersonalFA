@@ -17,9 +17,9 @@ DDG_LITE_URL = "https://lite.duckduckgo.com/lite/"
 # 实测完整 Chrome UA 返回 202（被拦），简短标识 UA 返回 200。别改成完整浏览器 UA。
 BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 
-# 摘要里通常已经包含目标数字；抓原文页只在前几条摘要都不含关键词时才做。
-MAX_FETCH_PAGES = 2
-MAX_PAGE_CHARS = 6000
+# 摘要里通常已经包含目标数字；抓原文页补正文，用于摘要没数字的指标（PJM 报告、AWS 分部表）。
+MAX_FETCH_PAGES = 3
+MAX_PAGE_CHARS = 2600
 MAX_RETRIES = 2
 RETRY_BACKOFF_SECONDS = 6.0
 
@@ -98,6 +98,7 @@ class DuckDuckGoClient:
         depth: str = "basic",
         max_results: int = 5,
         cache_days: int = 3,
+        anchors: tuple[str, ...] = (),
     ) -> SearchOutcome:
         qhash = query_hash(query, "ddg")
         cached = self.db.cache_get(qhash)
@@ -142,7 +143,7 @@ class DuckDuckGoClient:
         hits = parse_result_page(page)[:max_results]
         if not hits:
             return SearchOutcome(hits=[], credits=0, error=None)  # 空结果不是错误
-        hits = await self._enrich(client, hits)
+        hits = await self._enrich(client, hits, anchors)
 
         expires = (datetime.now(timezone.utc) + timedelta(days=cache_days)).isoformat(timespec="seconds")
         self.db.cache_put(
@@ -164,17 +165,34 @@ class DuckDuckGoClient:
             await asyncio.sleep(1.2 - elapsed)
         self._last_request_at = time.monotonic()
 
-    async def _enrich(self, client: httpx.AsyncClient, hits: list[SearchHit]) -> list[SearchHit]:
-        """摘要太短时抓原文页补正文；只抓前几条，失败不影响其余结果。"""
+    async def _enrich(
+        self,
+        client: httpx.AsyncClient,
+        hits: list[SearchHit],
+        anchors: tuple[str, ...] = (),
+    ) -> list[SearchHit]:
+        """抓原文补正文。
+
+        给了 [anchors] 时**总是**抓前 [MAX_FETCH_PAGES] 条：摘要里出现数字并不代表
+        它就是目标值（`-0.78 (-0.30%)` 这种股价数字随处可见），而目标表格往往在
+        页面正文里。整页会经 [select_windows] 裁到关键词附近，抓多了也不会撑爆 prompt。
+        没给锚点（或摘要已经很完整）时按需抓，避免无谓请求。
+        """
         if not hits:
             return hits
         enriched: list[SearchHit] = []
         fetched = 0
         for hit in hits:
-            if len(hit.content) >= 400 or fetched >= MAX_FETCH_PAGES:
+            if anchors:
+                needs_fetch = fetched < MAX_FETCH_PAGES
+            else:
+                needs_fetch = fetched < 1 and (
+                    len(hit.content) < 300 or not any(ch.isdigit() for ch in hit.content)
+                )
+            if not needs_fetch:
                 enriched.append(hit)
                 continue
-            body = await self._fetch_page(client, hit.url)
+            body = await self._fetch_page(client, hit.url, anchors)
             fetched += 1
             if body and len(body) > len(hit.content):
                 enriched.append(SearchHit(hit.title, hit.url, body, hit.score))
@@ -182,7 +200,12 @@ class DuckDuckGoClient:
                 enriched.append(hit)
         return enriched
 
-    async def _fetch_page(self, client: httpx.AsyncClient, url: str) -> str | None:
+    async def _fetch_page(
+        self,
+        client: httpx.AsyncClient,
+        url: str,
+        anchors: tuple[str, ...] = (),
+    ) -> str | None:
         if not url.startswith("https://"):
             return None
         await self._throttle()
@@ -194,17 +217,72 @@ class DuckDuckGoClient:
             )
             if not response.is_success:
                 return None
-            if response.headers.get("content-type", "").split(";")[0] not in (
-                "text/html",
-                "application/xhtml+xml",
-            ):
+            # PDF/表格文件抓下来是二进制，转文本没意义（PJM 的 BRA 报告正是 PDF）。
+            content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
+            if content_type not in ("text/html", "application/xhtml+xml", "text/plain"):
                 return None
             text = _html_to_text(response.text)
         except httpx.HTTPError:
             return None
         if not text or _BLOCKED_PAGE.search(text[:600]):
             return None
-        return text[:MAX_PAGE_CHARS]
+        return select_windows(text, anchors)
+
+
+def select_windows(
+    text: str,
+    anchors: tuple[str, ...],
+    max_chars: int = MAX_PAGE_CHARS,
+    radius: int = 320,
+) -> str:
+    """从整页正文里挑出「命中关键词附近的段落」。
+
+    整页转纯文本后往往以导航/菜单开头（`Skip to main content … Markets & Operations …`），
+    目标数字在几千字之后；不裁剪的话提取模型根本看不到。这里按关键词命中位置
+    取上下文窗口，再合并重叠区间，最后按出现顺序拼接——既保留原句完整性，
+    又把无关的导航垃圾挤出去。
+    """
+    if not text:
+        return ""
+    if not anchors:
+        return text[:max_chars]
+
+    lowered = text.lower()
+    spans: list[tuple[int, int]] = []
+    for anchor in anchors:
+        needle = anchor.lower()
+        start = 0
+        while True:
+            hit = lowered.find(needle, start)
+            if hit < 0:
+                break
+            spans.append((max(0, hit - radius), min(len(text), hit + radius)))
+            start = hit + len(needle)
+            if len(spans) >= 80:
+                break
+    if not spans:
+        return text[:max_chars]
+
+    spans.sort()
+    merged: list[list[int]] = []
+    for begin, end in spans:
+        if merged and begin <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([begin, end])
+
+    pieces: list[str] = []
+    total = 0
+    for begin, end in merged:
+        piece = text[begin:end]
+        if total + len(piece) > max_chars:
+            piece = piece[: max_chars - total]
+        if piece:
+            pieces.append(piece)
+            total += len(piece)
+        if total >= max_chars:
+            break
+    return " ".join(pieces) if pieces else text[:max_chars]
 
 
 def _html_to_text(page: str) -> str:

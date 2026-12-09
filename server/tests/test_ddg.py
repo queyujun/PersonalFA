@@ -122,3 +122,46 @@ async def test_throttled_response_is_reported(db: Database, monkeypatch) -> None
     assert outcome.error == "throttled"
     assert outcome.hits == []
     assert attempts["n"] == 2  # 退避重试一次后才放弃
+
+
+# ---- 整页取段（关键词窗口） ----
+
+
+def test_select_windows_keeps_only_anchor_context() -> None:
+    from app.sources.ddg import select_windows
+
+    page = (
+        "Skip to main content Menu Markets Operations Library " * 40
+        + " The 2026/2027 Base Residual Auction cleared at $329.17 per MW-day for UCAP. "
+        + "Footer About Careers Contact Privacy " * 40
+    )
+    picked = select_windows(page, ("clearing price", "MW-day", "auction"))
+    assert "$329.17 per MW-day for UCAP" in picked
+    # 导航垃圾应被挤掉，输出远小于原页。
+    assert len(picked) < len(page) // 2
+
+
+def test_select_windows_falls_back_to_head_when_no_anchor_hit() -> None:
+    from app.sources.ddg import MAX_PAGE_CHARS, select_windows
+
+    page = "alpha beta gamma " * 1000
+    picked = select_windows(page, ("nonexistent-term",))
+    assert len(picked) <= MAX_PAGE_CHARS
+    assert picked.startswith("alpha beta gamma")
+
+
+def test_select_windows_without_anchors_returns_head() -> None:
+    from app.sources.ddg import MAX_PAGE_CHARS, select_windows
+
+    page = "x" * (MAX_PAGE_CHARS * 3)
+    assert len(select_windows(page, ())) == MAX_PAGE_CHARS
+
+
+def test_select_windows_merges_overlapping_hits() -> None:
+    from app.sources.ddg import select_windows
+
+    page = "backlog " * 200
+    picked = select_windows(page, ("backlog",), max_chars=800, radius=160)
+    # 重叠区间合并后不应产生重复拼接的碎片。
+    assert picked.count("backlog") > 0
+    assert len(picked) <= 800

@@ -15,7 +15,7 @@ from app.ai.layers import (
 from app.config import Settings
 from app.domain.metric_codes import AUTO_CODES, METRICS, SEARCH_CODES
 from app.domain.models import AiInfo, Metric, SnapshotDoc, SourceStatus
-from app.pipeline.plan import plan_searches
+from app.pipeline.plan import DEFAULT_SEARCHES_PER_RUN, MAX_SEARCHES_PER_RUN, plan_searches
 from app.pipeline.search import SearchRun, run_searches
 from app.sources.base import SourceResult
 from app.sources.official import fetch_official
@@ -177,7 +177,13 @@ class Pipeline:
     ) -> SearchRun:
         if not self.settings.has_search:
             return SearchRun()
-        tasks = plan_searches(previous, self.db, today)
+        # DDG 免费，六个字段可以全跑；Tavily 按 credit 计费，维持 5 条预算。
+        per_run = (
+            MAX_SEARCHES_PER_RUN
+            if self.settings.search_backend.strip().lower() == "ddg"
+            else DEFAULT_SEARCHES_PER_RUN
+        )
+        tasks = plan_searches(previous, self.db, today, limit=per_run)
         if not tasks:
             return SearchRun()
         client = self._search_client()

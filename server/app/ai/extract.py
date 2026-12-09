@@ -68,7 +68,7 @@ def build_extract_prompt(code: str, today: date, evidence: list[Evidence]) -> st
     lines.append("")
     lines.append("Evidence:")
     for item in evidence:
-        body = _clip(item.content, 1600)
+        body = _clip(item.content, 2600)
         lines.append(f"[{item.ref}] {item.title} | {item.url}")
         lines.append(body)
         lines.append("")
@@ -84,8 +84,17 @@ def _clip(text: str, limit: int) -> str:
 _NUMBER = re.compile(r"-?\d+(?:[.,]\d+)?")
 
 
-def parse_extraction(raw: dict | None, code: str, today: date) -> Extraction:
-    """把模型输出转成受校验的抽取结果；任何一项不通过都带 `rejection` 说明。"""
+def parse_extraction(
+    raw: dict | None,
+    code: str,
+    today: date,
+    evidence: list[Evidence] | None = None,
+) -> Extraction:
+    """把模型输出转成受校验的抽取结果；任何一项不通过都带 `rejection` 说明。
+
+    [evidence] 用于身份校验：债券列表页的引文常常只是 `Yield: 15.58%` 一行，
+    标的身份写在 URL（CUSIP）和页面表头里，只看引文会误杀正确结果。
+    """
     if raw is None:
         return _reject("bad_json")
     if not bool(raw.get("found")):
@@ -122,7 +131,7 @@ def parse_extraction(raw: dict | None, code: str, today: date) -> Extraction:
     if len(quote) < 8:
         return _reject("quote_missing")
 
-    identity_error = _check_identity(code, spec, quote)
+    identity_error = _check_identity(code, spec, quote, url, evidence)
     if identity_error is not None:
         return _reject(identity_error)
 
@@ -163,18 +172,47 @@ def _squash(text: str) -> str:
     return " ".join(text.split()).lower()
 
 
-def _check_identity(code: str, spec: MetricSpec, quote: str) -> str | None:
+def _check_identity(
+    code: str,
+    spec: MetricSpec,
+    quote: str,
+    source_url: str,
+    evidence: list[Evidence] | None = None,
+) -> str | None:
+    """校验抽到的数值确实属于目标标的。
+
+    两类词用不同的严格度：
+    - **拒绝词**（例如 CoreWeave 的 `9.75%`）只在「引文 + 出处 URL」里查。命中说明模型
+      拿的就是另一份标的，必须拒；不去查整页正文，否则一页同时列两笔债时会被误杀。
+    - **身份词**（例如 `9%` / `2031` / CUSIP / `AWS`）查「引文 + URL + 页面标题 + 正文」。
+      债券行情页的引文往往只有一行 `Yield: 15.58%`，标的身份写在 URL 和表头里；
+      只查引文会把正确答案全部误杀。
+    """
     lowered = quote.lower()
-    if spec.identity_terms and not any(term.lower() in lowered for term in spec.identity_terms):
-        return "identity_term_missing"
+    url_l = source_url.lower()
+
     for term in spec.reject_terms:
-        if term.lower() in lowered:
+        term_l = term.lower()
+        if term_l in lowered or term_l in url_l:
             return f"rejected_term:{term}"
+
     # 单位必须与注册表一致，避免把「15.8 亿美元」当成「15.8%」。
     if code == "coreweave_ytm" and "%" not in quote:
         return "unit_percent_missing"
     if code == "pjm_capacity_price" and "$" not in quote:
         return "unit_dollar_missing"
+
+    if not spec.identity_terms:
+        return None
+
+    haystack = f"{lowered} {url_l}"
+    for item in evidence or []:
+        if item.url == source_url:
+            haystack += " " + (item.title or "").lower()
+            haystack += " " + item.content.lower()
+            break
+    if not any(term.lower() in haystack for term in spec.identity_terms):
+        return "identity_term_missing"
     return None
 
 

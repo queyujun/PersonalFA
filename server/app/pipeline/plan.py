@@ -7,8 +7,11 @@ from app.domain.metric_codes import METRICS, MetricSpec
 from app.domain.models import Metric, SnapshotDoc
 from app.store.db import Database
 
-# 单次 run 最多搜几个字段（对应计划里的「每次 run 最多 5 条」）。
-MAX_SEARCHES_PER_RUN = 5
+# 单次 run 的搜索条数上限。
+# DDG 免费，只受速率限制，可以把六个字段全部跑一遍；Tavily 按 credit 计费，
+# 沿用计划里「每次 run 最多 5 条」的预算。上限取两者较大值，由调用方按后端选择。
+MAX_SEARCHES_PER_RUN = 8
+DEFAULT_SEARCHES_PER_RUN = 5
 
 
 @dataclass(frozen=True)
@@ -30,7 +33,7 @@ def plan_searches(
     previous: SnapshotDoc | None,
     db: Database,
     today: date,
-    limit: int = MAX_SEARCHES_PER_RUN,
+    limit: int = DEFAULT_SEARCHES_PER_RUN,
 ) -> list[SearchTask]:
     """挑出今天值得搜的字段。
 

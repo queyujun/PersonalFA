@@ -2,7 +2,22 @@
 
 > 给「下一次会话」看的交接文档。优先阅读下面的续接入口；后文排查过程中的旧状态不代表当前状态。
 
-## 下次会话续接入口（2026-12-08，云端服务 Phase 2 + 实地部署完成）
+## 下次会话续接入口（2026-12-09，搜索抽取命中率从 1/6 提到 4/6）
+
+- **云端服务线上实测**：六个半自动字段的自动填充率从 1/6 提升到 **4/6**，最新快照 `snap_20261209_01`（status ok，15 个指标 = 11 自动 + 4 搜索）。
+- 实测取值：`coreweave_ytm` 15.58%（bondfish USU2069EAB66，9% Feb 2031，引文 `Yield: 15.58%`）· `cloud_operating_margin` 37.81%（stockanalysis AWS 分部表，2026-09-30）· `gev_backlog` $176B（GE Vernova 官方财报稿）· `ex_frontier_order_growth` 18%（zandigital 博客，置信度 0.6，来源质量较弱）。
+- **口径变更**：`cloud_operating_margin` 定为 **只取 AWS 分部营业利润率**（原「AWS/Azure/GCP 收入加权平均」不是任何一篇文章里的现成数字，永远搜不到）。
+- 四个关键修复（都有测试）：
+  1. **身份词来源放宽**：拒绝词只查「引文 + 出处 URL」（严格），身份词查「引文 + URL + 标题 + 页面正文」（宽松）。债券页的引文常常只有 `Yield: 15.58%`，CUSIP 写在 URL 里；原来只查引文会把正确答案全部误杀。
+  2. **查询词逐个实测重写**：`CoreWeave 9% 2031 bond`（原查询只搜到 9.75% 那笔）· `AWS segment operating margin` · `Microsoft commercial bookings excluding OpenAI` · `PJM base residual auction results` · `EIA-860M capacity additions`。查询超过约 7 个词会被 DDG 202，已有回归测试钉住。
+  3. **identity terms 补全**：CoreWeave 9% 那笔有 RegS / 144A 两个 CUSIP（`USU2069EAB66` / `US21873SAC26`），原来只认一个；拒绝词补上 `21873SAG3`。
+  4. **抓正文改为总是抓前 3 条 + 关键词窗口裁剪**：原判据「摘要里有数字就不抓」是错的（股价数字到处都是），目标表格在正文里；`select_windows` 按 `anchor_terms` 取上下文，挤掉导航垃圾。
+- 调度：DDG 后端每次 run 上限放到 8（免费），Tavily 仍是 5（按 credit 计费）；原来 6 个字段固定被截到 5 个，`ex_frontier_order_growth` 永远轮不到。
+- **仍为手动**：`pjm_capacity_price`（出清价在 PDF 里）与 `eia_monthly_additions`（数字在 XLSX 里），纯文本抓取拿不到。若要做需引入 PDF/XLSX 解析。
+- 测试：服务端 **105 passed**；已部署到阿里云并真实跑通。
+- **未提交**：本轮 server 改动（含 README/STATUS）待提交。
+
+## 上一批续接入口（2026-12-09，总览改版 + 本地按钮隐藏）
 
 - **云端服务已在阿里云部署并跑通**（`https://capex.benjaminq.cn`），App 侧同步接入已实现但**未提交**。
 - 服务器环境：Ubuntu 24.04、1.6 GB 内存（已加 2 GB swap）、**Caddy 2.11**（不是 Nginx，`cio.benjaminq.cn` 是既有站点）、Docker 29.10 + Compose v5.8。

@@ -74,6 +74,7 @@ async def run_searches(
             depth=DEPTH_BASIC,
             max_results=5,
             cache_days=cache_expiry_days(task.spec),
+            anchors=task.spec.anchor_terms,
         )
         result.calls += 1 if not outcome.cached else 0
         result.credits += outcome.credits
@@ -107,7 +108,7 @@ async def run_searches(
             result.task_results.append(TaskResult(task.code, "ai_failed", reply.error or "ai"))
             continue
 
-        extraction = parse_extraction(parse_json(reply.text), task.code, today)
+        extraction = parse_extraction(parse_json(reply.text), task.code, today, evidence)
         task_result = TaskResult(task.code, "rejected", extraction.rejection or "", evidence)
         if not extraction.found:
             task_result.status = "not_found"
