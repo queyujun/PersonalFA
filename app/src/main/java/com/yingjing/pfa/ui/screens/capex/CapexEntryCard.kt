@@ -23,6 +23,7 @@ import com.yingjing.pfa.R
 import com.yingjing.pfa.domain.model.CapexMetricCodes
 import com.yingjing.pfa.domain.model.CapexMethod
 import com.yingjing.pfa.ui.components.PaperCard
+import com.yingjing.pfa.ui.components.SectionTitle
 import com.yingjing.pfa.ui.theme.LocalSurfaceTokens
 
 /** 总览页入口卡：最新快照的一句话判读 + 10Y / Token 两个关键值。 */
@@ -38,10 +39,7 @@ fun CapexEntryCard(
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.capex_entry_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                    SectionTitle(stringResource(R.string.capex_entry_title))
                     Text(
                         stringResource(R.string.capex_entry_subtitle),
                         style = MaterialTheme.typography.bodySmall,

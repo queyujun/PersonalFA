@@ -42,6 +42,7 @@ import com.yingjing.pfa.ui.components.MoneyText
 import com.yingjing.pfa.ui.components.PaperCard
 import com.yingjing.pfa.ui.components.NetWorthTrendChart
 import com.yingjing.pfa.ui.components.PieSlice
+import com.yingjing.pfa.ui.components.SectionTitle
 import com.yingjing.pfa.ui.components.StackedAreaSeries
 import com.yingjing.pfa.ui.components.StackedAreaTrendChart
 import com.yingjing.pfa.ui.format.MoneyFormat
@@ -86,6 +87,29 @@ fun OverviewScreen(
         Spacer(Modifier.height(12.dp))
         TrendCard(state, onOpenTrend)
 
+        // 资产分布紧跟在净值走势之后：两者是同一组「我的资产长什么样」的信息，
+        // 放在一起才连贯；原先放在页面底部，要滚过市场/AI 卡才能看到。
+        if (summary != null) {
+            val slices = summary.byCategory
+                .filter { it.category != AssetCategory.LIABILITY && it.amount > 0 }
+                .sortedByDescending { it.amount }
+                .map { PieSlice(categoryNames[it.category] ?: it.category.name, it.amount, colorFor(it.category, semantic)) }
+            if (slices.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                PaperCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        SectionTitle(stringResource(R.string.overview_asset_distribution))
+                        Spacer(Modifier.height(10.dp))
+                        AssetPieChart(
+                            slices = slices,
+                            currencySymbol = stringResource(summary.displayCurrency.symbolRes),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
         // 市场情绪入口：综合恐慌温度 + 关键指数，点击进入恐慌指数页（与持仓无关，空持仓也显示）。
         Spacer(Modifier.height(12.dp))
         MarketEntryCard(onOpen = onOpenMarket)
@@ -119,27 +143,6 @@ fun OverviewScreen(
             )
         }
 
-        if (summary != null) {
-            val slices = summary.byCategory
-                .filter { it.category != AssetCategory.LIABILITY && it.amount > 0 }
-                .sortedByDescending { it.amount }
-                .map { PieSlice(categoryNames[it.category] ?: it.category.name, it.amount, colorFor(it.category, semantic)) }
-            if (slices.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                PaperCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.overview_asset_distribution), style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(10.dp))
-                        AssetPieChart(
-                            slices = slices,
-                            currencySymbol = stringResource(summary.displayCurrency.symbolRes),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
-        }
-
         Spacer(Modifier.height(16.dp))
         Text(
             stringResource(R.string.overview_price_hint),
@@ -160,12 +163,12 @@ private fun NetWorthCard(summary: PortfolioSummary?) {
             .background(surface.heroBackground),
     ) {
         Column(Modifier.padding(20.dp)) {
-            Text(
+            SectionTitle(
                 stringResource(R.string.overview_net_worth),
-                color = surface.heroInk.copy(alpha = 0.82f),
-                style = MaterialTheme.typography.bodyMedium,
+                color = surface.heroInk,
+                accent = surface.heroInk.copy(alpha = 0.9f),
             )
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(8.dp))
             MoneyText(
                 summary?.let { MoneyFormat.format(it.netWorth, symbol) } ?: "—",
                 color = surface.heroInk,
@@ -234,7 +237,10 @@ private fun TrendCard(state: OverviewUiState, onOpenTrend: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.overview_trend), style = MaterialTheme.typography.titleMedium)
+                SectionTitle(
+                    stringResource(R.string.overview_trend),
+                    modifier = Modifier.weight(1f),
+                )
                 Text(stringResource(R.string.overview_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             }
             Spacer(Modifier.height(10.dp))

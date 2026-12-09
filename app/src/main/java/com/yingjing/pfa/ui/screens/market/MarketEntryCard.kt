@@ -29,6 +29,7 @@ import com.yingjing.pfa.domain.model.MarketLayer
 import com.yingjing.pfa.domain.usecase.FearIndexStats
 import com.yingjing.pfa.domain.usecase.MacroStats
 import com.yingjing.pfa.ui.components.PaperCard
+import com.yingjing.pfa.ui.components.SectionTitle
 import com.yingjing.pfa.ui.screens.sentiment.FearFormat
 import com.yingjing.pfa.ui.screens.sentiment.LevelPill
 import com.yingjing.pfa.ui.screens.sentiment.compositeLabelRes
@@ -60,9 +61,8 @@ fun MarketEntryCard(
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                SectionTitle(
                     stringResource(R.string.mkt_entry_title),
-                    style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
