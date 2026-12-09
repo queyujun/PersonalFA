@@ -190,22 +190,28 @@ class CapexRepositoryImpl @Inject constructor(
         lock.withLock { pending = null }
     }
 
-    override suspend fun saveManual(values: Map<String, Double>): CapexUpdateResult = lock.withLock {
-        val cleaned = values.filter { (code, value) ->
-            code in CapexMetricCodes.manual && value.isFinite()
-        }
+    override suspend fun saveManual(values: Map<String, Double?>): CapexUpdateResult = lock.withLock {
+        val cleaned = values.filterKeys { it in CapexMetricCodes.manual }
         if (cleaned.isEmpty()) return CapexUpdateResult.Failed(CapexFailure.NO_DATA)
+        if (cleaned.values.any { it != null && !it.isFinite() }) {
+            return CapexUpdateResult.Failed(CapexFailure.NO_DATA)
+        }
 
         val previous = latestPayload()
         val metrics = previous?.metrics.orEmpty().toMutableMap()
         cleaned.forEach { (code, value) ->
-            metrics[code] = CapexMetric(
-                value = value,
-                unit = manualUnit(code),
-                asOf = today().toString(),
-                source = "手动录入",
-                method = "manual",
-            )
+            if (value == null) {
+                // 清除：只清手动来源的值，云端/自动值不归这里管。
+                if (metrics[code]?.method == MANUAL_METHOD) metrics.remove(code)
+            } else {
+                metrics[code] = CapexMetric(
+                    value = value,
+                    unit = manualUnit(code),
+                    asOf = today().toString(),
+                    source = "手动录入",
+                    method = MANUAL_METHOD,
+                )
+            }
         }
         val payload = CapexPayload(
             asOf = today().toString(),

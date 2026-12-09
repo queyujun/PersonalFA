@@ -86,8 +86,13 @@ interface CapexRepository {
 
     suspend fun discardPending()
 
-    /** 手动保存：只改手动指标，保留最新自动值与 AI 判读。 */
-    suspend fun saveManual(values: Map<String, Double>): CapexUpdateResult
+    /**
+     * 手动保存：只改手动指标，保留最新自动值与 AI 判读。
+     *
+     * 值为 `null` 表示**清除**该指标的手动值（录入框留空即走这条路），
+     * 清除后下一次 [pullRemote] 就能用云端数据补上；非手动来源的值不会被清除。
+     */
+    suspend fun saveManual(values: Map<String, Double?>): CapexUpdateResult
 
     /** 撤销最新一份快照（仅当 [snapshotId] 就是最新时生效）。 */
     suspend fun undoLatest(snapshotId: Long): Boolean

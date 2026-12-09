@@ -407,6 +407,50 @@ class CapexRepositoryImplTest {
         assertEquals(null, state.lastRemoteEtag)
     }
 
+    @Test
+    fun saveManual_withNullClearsManualValue() = runTest {
+        repo.refreshAuto()
+        repo.saveManual(mapOf(CapexMetricCodes.COREWEAVE_YTM to 12.34))
+        assertTrue(
+            repo.observeLatest().first()?.payload?.metrics?.get(CapexMetricCodes.COREWEAVE_YTM)?.method == "manual",
+        )
+
+        val result = repo.saveManual(mapOf(CapexMetricCodes.COREWEAVE_YTM to null))
+
+        assertTrue(result is CapexUpdateResult.Applied)
+        val metrics = (result as CapexUpdateResult.Applied).snapshot.payload.metrics
+        // 清掉手动值后该指标直接缺席，等云端补；其他自动值不受影响。
+        assertTrue(!metrics.containsKey(CapexMetricCodes.COREWEAVE_YTM))
+        assertEquals(5.07, metrics[CapexMetricCodes.DGS10]?.value ?: 0.0, 1e-9)
+    }
+
+    @Test
+    fun saveManual_withNullDoesNotClearRemoteValue() = runTest {
+        configureSync()
+        snapshotRemote.result = SnapshotFetch.Body(remoteJson(ytm = 15.8), "\"e\"", 1)
+        repo.pullRemote()
+
+        val result = repo.saveManual(mapOf(CapexMetricCodes.COREWEAVE_YTM to null))
+
+        // 远端值不是「手动」，留空不应把它删掉。
+        val metrics = (result as CapexUpdateResult.Applied).snapshot.payload.metrics
+        assertEquals(15.8, metrics.getValue(CapexMetricCodes.COREWEAVE_YTM).value, 1e-9)
+    }
+
+    @Test
+    fun clearedManualValueIsRefilledByNextSync() = runTest {
+        repo.refreshAuto()
+        repo.saveManual(mapOf(CapexMetricCodes.COREWEAVE_YTM to 12.34))
+        repo.saveManual(mapOf(CapexMetricCodes.COREWEAVE_YTM to null))
+
+        configureSync()
+        snapshotRemote.result = SnapshotFetch.Body(remoteJson(ytm = 15.8), "\"e\"", 1)
+        val synced = repo.pullRemote() as CapexSyncResult.Synced
+
+        // 清除后云端值可以重新落库，这正是「改用云端」要的效果。
+        assertEquals(15.8, synced.snapshot.payload.metrics.getValue(CapexMetricCodes.COREWEAVE_YTM).value, 1e-9)
+    }
+
     private class FakeSnapshotRemote : CapexSnapshotRemote {
         var result: SnapshotFetch = SnapshotFetch.Failed(SnapshotFailure.NETWORK)
         var lastUrl: String? = null

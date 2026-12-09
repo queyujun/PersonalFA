@@ -51,7 +51,13 @@ data class CapexUiState(
     val syncTokenSet: Boolean = false,
     val lastSyncAt: Long? = null,
     val notice: CapexNotice? = null,
-)
+) {
+    /**
+     * 云端同步已配好：此时本地「刷新行情」与「AI 更新快照」会抓手机网络、
+     * 调本地 DeepSeek，并与云端结果互相覆盖，因此一并隐藏，只留同步与手动录入。
+     */
+    val cloudConfigured: Boolean get() = syncServerUrl.isNotBlank() && syncTokenSet
+}
 
 @HiltViewModel
 class CapexViewModel @Inject constructor(
@@ -267,7 +273,7 @@ class CapexViewModel @Inject constructor(
         viewModelScope.launch { repository.discardPending() }
     }
 
-    fun saveManual(values: Map<String, Double>) {
+    fun saveManual(values: Map<String, Double?>) {
         if (values.isEmpty()) return
         _uiState.update { it.copy(notice = null) }
         viewModelScope.launch {

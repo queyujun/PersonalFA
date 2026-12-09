@@ -125,6 +125,7 @@ private fun CapexContent(
                 onRefresh = viewModel::refreshAuto,
                 onSync = viewModel::syncNow,
                 onSettings = { showSettings = true },
+                showLocalRefresh = !state.cloudConfigured,
             )
             if (state.refreshing || state.updatingAi || state.syncing) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -193,6 +194,7 @@ private fun CapexContent(
     }
     if (showSettings) {
         CapexSettingsDialog(
+            cloudConfigured = state.cloudConfigured,
             previewBeforeApply = state.previewBeforeApply,
             onPreviewChange = viewModel::setPreviewBeforeApply,
             serverUrl = state.syncServerUrl,
@@ -217,6 +219,7 @@ private fun CapexTopBar(
     onRefresh: () -> Unit,
     onSync: () -> Unit,
     onSettings: () -> Unit,
+    showLocalRefresh: Boolean,
 ) {
     Row(
         Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
@@ -234,11 +237,15 @@ private fun CapexTopBar(
         IconButton(onClick = onSync, enabled = !busy) {
             Icon(Icons.Filled.CloudDownload, contentDescription = stringResource(R.string.capex_sync_now))
         }
-        IconButton(onClick = onRefresh, enabled = !busy) {
-            if (busy) {
-                CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.capex_refresh_quotes))
+        // 配好云端同步后不再显示本地行情刷新：手机自己抓 FRED 既慢又常超时，
+        // 而且会写出一份 AUTO 快照覆盖云端的 REMOTE 结果。
+        if (showLocalRefresh) {
+            IconButton(onClick = onRefresh, enabled = !busy) {
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.capex_refresh_quotes))
+                }
             }
         }
         IconButton(onClick = onSettings) {
@@ -325,24 +332,28 @@ private fun CapexHero(
         }
         Spacer(Modifier.height(11.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(
-                onClick = onAiUpdate,
-                enabled = !(state.refreshing || state.updatingAi),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color(0xFF173A56),
-                    disabledContainerColor = Color.White.copy(alpha = 0.5f),
-                    disabledContentColor = Color(0xFF173A56).copy(alpha = 0.6f),
-                ),
-            ) {
-                if (state.updatingAi) {
-                    CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(7.dp))
+            // 云端同步已配置时隐藏本地 AI 更新：判读由服务器算好随快照下发，
+            // 本地再算一遍会覆盖云端结果并把徽标打回「AI」。
+            if (!state.cloudConfigured) {
+                Button(
+                    onClick = onAiUpdate,
+                    enabled = !(state.refreshing || state.updatingAi),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF173A56),
+                        disabledContainerColor = Color.White.copy(alpha = 0.5f),
+                        disabledContentColor = Color(0xFF173A56).copy(alpha = 0.6f),
+                    ),
+                ) {
+                    if (state.updatingAi) {
+                        CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(7.dp))
+                    }
+                    Text(
+                        stringResource(if (state.updatingAi) R.string.capex_ai_updating else R.string.capex_ai_update),
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
-                Text(
-                    stringResource(if (state.updatingAi) R.string.capex_ai_updating else R.string.capex_ai_update),
-                    fontWeight = FontWeight.Bold,
-                )
             }
             OutlinedButton(
                 onClick = onManual,
@@ -353,12 +364,18 @@ private fun CapexHero(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onOpenAiSettings) {
-                Text(
-                    stringResource(R.string.capex_ai_settings),
-                    color = Color.White.copy(alpha = 0.78f),
-                    style = MaterialTheme.typography.labelSmall,
-                )
+            // 云端同步已配置时，本页不再调用本地 DeepSeek，AI 档案入口一并收起；
+            // 该档案仍可在「设置 → AI 档案」里改（AI 资产报告/持仓分析在用）。
+            if (state.cloudConfigured) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                TextButton(onClick = onOpenAiSettings) {
+                    Text(
+                        stringResource(R.string.capex_ai_settings),
+                        color = Color.White.copy(alpha = 0.78f),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
             }
             if (snapshot != null) {
                 TextButton(onClick = onUndo) {
@@ -639,12 +656,15 @@ private fun CapexMethodBadge(method: CapexMethod) {
 private fun CapexManualSheet(
     snapshot: CapexSnapshot?,
     onDismiss: () -> Unit,
-    onSave: (Map<String, Double>) -> Unit,
+    onSave: (Map<String, Double?>) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val initial = remember(snapshot?.id) {
         MANUAL_FIELDS.associate { field ->
-            field.code to editable(snapshot?.payload?.metrics?.get(field.code)?.value)
+            val metric = snapshot?.payload?.metrics?.get(field.code)
+            // 只回填「手动」值。把云端/AI 的值回填进输入框再保存，会把它转成手动值，
+            // 从此永远挡住后续同步——这正是「改用云端」要避免的。
+            field.code to if (metric?.method == "manual") editable(metric.value) else ""
         }
     }
     var values by remember(snapshot?.id) { mutableStateOf(initial) }
@@ -695,10 +715,14 @@ private fun CapexManualSheet(
             Spacer(Modifier.height(6.dp))
             Button(
                 onClick = {
-                    val parsed = mutableMapOf<String, Double>()
+                    // 留空 = 清除该字段的手动值（null），下次同步即可由云端补上。
+                    val parsed = mutableMapOf<String, Double?>()
                     for (field in MANUAL_FIELDS) {
                         val raw = values[field.code].orEmpty().trim()
-                        if (raw.isEmpty()) continue
+                        if (raw.isEmpty()) {
+                            parsed[field.code] = null
+                            continue
+                        }
                         val v = raw.toDoubleOrNull()
                         if (v == null || !v.isFinite()) {
                             invalid = true
@@ -706,11 +730,7 @@ private fun CapexManualSheet(
                         }
                         parsed[field.code] = v
                     }
-                    if (parsed.isEmpty()) {
-                        onDismiss()
-                    } else {
-                        onSave(parsed)
-                    }
+                    onSave(parsed)
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -768,6 +788,7 @@ private fun CapexPreviewDialog(
 
 @Composable
 private fun CapexSettingsDialog(
+    cloudConfigured: Boolean,
     previewBeforeApply: Boolean,
     onPreviewChange: (Boolean) -> Unit,
     serverUrl: String,
@@ -791,15 +812,18 @@ private fun CapexSettingsDialog(
                     .verticalScroll(rememberScrollState())
                     .heightIn(max = 420.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.capex_preview_before_apply),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Switch(checked = previewBeforeApply, onCheckedChange = onPreviewChange)
+                // 「更新前先预览」只作用于本地 AI 更新；云端模式下该路径已隐藏。
+                if (!cloudConfigured) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.capex_preview_before_apply),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Switch(checked = previewBeforeApply, onCheckedChange = onPreviewChange)
+                    }
+                    Spacer(Modifier.height(10.dp))
                 }
-                Spacer(Modifier.height(10.dp))
                 Text(
                     stringResource(R.string.capex_sync_section),
                     style = MaterialTheme.typography.labelLarge,
@@ -883,9 +907,11 @@ private fun CapexSettingsDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                Spacer(Modifier.height(8.dp))
-                TextButton(onClick = onOpenAiSettings) {
-                    Text(stringResource(R.string.capex_ai_settings))
+                if (!cloudConfigured) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onOpenAiSettings) {
+                        Text(stringResource(R.string.capex_ai_settings))
+                    }
                 }
             }
         },
