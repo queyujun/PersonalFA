@@ -2,7 +2,18 @@
 
 > 给「下一次会话」看的交接文档。优先阅读下面的续接入口；后文排查过程中的旧状态不代表当前状态。
 
-## 下次会话续接入口（2026-12-09，搜索抽取命中率从 1/6 提到 4/6）
+## 下次会话续接入口（2026-12-09，折旧字段 + 清除手动值 + PJM 自动抓取）
+
+- **DB v15 → v16**：`holdings` 只新增 1 个可空列 `depreciable INTEGER`（`ALTER TABLE ADD COLUMN`）。旧行该列为 NULL，读取后视为「不折旧」，估值与升级前完全一致。**年折旧率复用 `annualRatePercent`、折旧起算日复用 `startDateEpochMs`**（这两个字段原本只被存款使用，其他类目下为空），因此没有再加列。
+- **折旧（其他/MISC）**：`HoldingValue.depreciatedValue` 用直线法 `原值 × (1 − 年折旧率 × 已过年数)`，下限 0，按 365 天/年折算（与存款计息同口径）。表单在「其他」下新增开关 + 年折旧率 + 起算日；校验要求开启时率在 (0,100] 且必须有起算日。备份 `BackupHolding` 同步加该字段（缺省 null，旧备份兼容）。
+- **清除手动值**：`saveManual(values: Map<String, Double?>)`，值 `null` = 清除。录入面板**留空即清除**，且只清 `method == "manual"` 的值（云端/自动值不受影响）；清除后下次同步即可由云端补上。
+- **PJM 已可自动抓取**：新增 PDF 解析（pypdf，前 20 页），PJM BRA 报告里原文是「all prices cleared at the cap ($329.17)」。身份词补上 `cleared`/`BRA` 词形（原来只认 `clearing`，漏掉了 "cleared"）。实测 `pjm_capacity_price` = **329.17 $/MW-day**（asOf 2025-07-22）。
+- **EIA 仍为手动**：`eia.gov/electricity/data/eia860m/xls/*.xlsx` 的任何下载都返回 HTML 拦截页（试过浏览器 UA、Referer、Accept），拿不到表格。要自动需无头浏览器或 EIA API key；该指标月度更新，手填成本低。
+- **当前自动填充率 5/6**：coreweave_ytm / cloud_operating_margin / gev_backlog / ex_frontier_order_growth / pjm_capacity_price 全部可自动；仅 eia_monthly_additions 需手动。快照 `snap_20261209_02`。
+- 测试：服务端 **107 passed**（新增 PDF 提取、PJM 身份词）；App 侧新增折旧估值 7 项 + 15→16 迁移 2 项 + 清除手动值 3 项。
+- **未提交**：本轮 App 改动（折旧 + 总览改版）与服务端改动均待真机验收后提交。
+
+## 上一批续接入口（2026-12-09，搜索抽取命中率 1/6→4/6）
 
 - **云端服务线上实测**：六个半自动字段的自动填充率从 1/6 提升到 **4/6**，最新快照 `snap_20261209_01`（status ok，15 个指标 = 11 自动 + 4 搜索）。
 - 实测取值：`coreweave_ytm` 15.58%（bondfish USU2069EAB66，9% Feb 2031，引文 `Yield: 15.58%`）· `cloud_operating_margin` 37.81%（stockanalysis AWS 分部表，2026-09-30）· `gev_backlog` $176B（GE Vernova 官方财报稿）· `ex_frontier_order_growth` 18%（zandigital 博客，置信度 0.6，来源质量较弱）。
