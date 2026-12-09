@@ -75,7 +75,8 @@ METRICS: dict[str, MetricSpec] = {
         "pjm_capacity_price", "power", UNIT_USD_PER_MW_DAY, 60, 0, 100_000,
         "PJM capacity auction price", True,
         "PJM base residual auction results", 30,
-        ("clearing", "UCAP"), ("simulation", "uncapped"),
+        # 报告原文写的是 "cleared at the cap"，只认 "clearing" 会漏；BRA 是通用缩写。
+        ("clearing", "cleared", "UCAP", "BRA"), ("simulation", "uncapped"),
         ("clearing price", "MW-day", "auction", "RPM"),
     ),
     "gev_backlog": MetricSpec(

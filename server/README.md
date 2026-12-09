@@ -149,9 +149,15 @@ When a snippet looks useless the fetcher pulls the top three pages and, for each
 only the text windows around the metric's `anchor_terms` (navigation boilerplate otherwise
 buries the number several thousand characters in).
 
-**Known limits:** `pjm_capacity_price` and `eia_monthly_additions` stay manual in practice —
-the PJM clearing price lives in a PDF and the EIA additions live in an XLSX table, neither
-of which is text-extractable without extra parsers.
+PDF pages are parsed too: the PJM BRA report is a 1.2 MB PDF and carries the line
+`all prices cleared at the cap ($329.17)`. Only the first 20 pages are read, and the
+result goes through the same anchor windowing as HTML.
+
+**Known limit:** `eia_monthly_additions` stays manual. EIA publishes EIA-860M as an XLSX,
+but every download of `eia.gov/electricity/data/eia860m/xls/*.xlsx` returns an HTML
+interstitial instead of the file (checked with browser UA, Referer and Accept headers),
+so the table cannot be read. Wiring it up would need either a headless browser or the
+EIA API key, and the metric is monthly — manual entry costs about one value per month.
 
 Inspect what today would search without spending anything:
 

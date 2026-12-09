@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import io
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -22,6 +23,9 @@ MAX_FETCH_PAGES = 3
 MAX_PAGE_CHARS = 2600
 MAX_RETRIES = 2
 RETRY_BACKOFF_SECONDS = 6.0
+# PJM 的 BRA 报告是 PDF（约 1.2 MB）；只读前若干页，出清价通常在前几页。
+MAX_PDF_BYTES = 8 * 1024 * 1024
+MAX_PDF_PAGES = 20
 
 
 @dataclass(frozen=True)
@@ -217,11 +221,14 @@ class DuckDuckGoClient:
             )
             if not response.is_success:
                 return None
-            # PDF/表格文件抓下来是二进制，转文本没意义（PJM 的 BRA 报告正是 PDF）。
+            # PJM 的 BRA 出清价只在 PDF 里；其余二进制（XLSX 等）仍然跳过。
             content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
-            if content_type not in ("text/html", "application/xhtml+xml", "text/plain"):
+            if content_type == "application/pdf":
+                text = _pdf_to_text(response.content)
+            elif content_type in ("text/html", "application/xhtml+xml", "text/plain"):
+                text = _html_to_text(response.text)
+            else:
                 return None
-            text = _html_to_text(response.text)
         except httpx.HTTPError:
             return None
         if not text or _BLOCKED_PAGE.search(text[:600]):
@@ -283,6 +290,21 @@ def select_windows(
         if total >= max_chars:
             break
     return " ".join(pieces) if pieces else text[:max_chars]
+
+
+def _pdf_to_text(content: bytes) -> str | None:
+    """PDF → 纯文本。失败一律返回 None（PDF 解析库会抛各种异常，不值得逐个区分）。"""
+    if not content or len(content) > MAX_PDF_BYTES:
+        return None
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(content))
+        chunks = [page.extract_text() or "" for page in reader.pages[:MAX_PDF_PAGES]]
+        text = " ".join(" ".join(chunks).split())
+    except Exception:  # noqa: BLE001 - 第三方解析器的异常类型不稳定
+        return None
+    return text or None
 
 
 def _html_to_text(page: str) -> str:

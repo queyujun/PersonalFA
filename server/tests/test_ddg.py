@@ -165,3 +165,44 @@ def test_select_windows_merges_overlapping_hits() -> None:
     # 重叠区间合并后不应产生重复拼接的碎片。
     assert picked.count("backlog") > 0
     assert len(picked) <= 800
+
+
+# ---- PDF 正文提取 ----
+
+
+def test_pdf_to_text_rejects_non_pdf_bytes() -> None:
+    from app.sources.ddg import _pdf_to_text
+
+    assert _pdf_to_text(b"") is None
+    assert _pdf_to_text(b"not a pdf at all") is None
+    assert _pdf_to_text(b"<html>hello</html>") is None
+
+
+def test_pdf_to_text_extracts_real_pdf() -> None:
+    """用一个最小合法 PDF 验证提取链路（内容为纯文本，无压缩）。"""
+    from app.sources.ddg import _pdf_to_text
+
+    body = b"BT /F1 12 Tf 72 720 Td (BRA cleared at $329.17 per MW-day UCAP) Tj ET"
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length " + str(len(body)).encode() + b" >>\nstream\n" + body + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for i, obj in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode() + obj + b"\nendobj\n"
+    xref_at = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n".encode()
+    out += b"0000000000 65535 f \n"
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n".encode()
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_at}\n%%EOF\n".encode()
+
+    text = _pdf_to_text(bytes(out))
+    assert text is not None
+    assert "329.17" in text
