@@ -153,7 +153,7 @@ async def test_pipeline_without_keys_still_writes_auto_snapshot(db: Database, mo
         deepseek_api_key="",
     )
 
-    async def fake_official(_settings):
+    async def fake_official(_settings, _previous=None):
         return [_manual_source()]
 
     monkeypatch.setattr("app.pipeline.run.fetch_official", fake_official)
@@ -182,7 +182,7 @@ async def test_pipeline_records_usage_and_evidence(db: Database, monkeypatch) ->
         deepseek_api_key="sk-x",
     )
 
-    async def fake_official(_settings):
+    async def fake_official(_settings, _previous=None):
         return [_manual_source()]
 
     metric = _metric("coreweave_ytm", 15.8, "%")

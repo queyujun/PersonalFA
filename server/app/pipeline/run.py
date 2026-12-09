@@ -105,7 +105,7 @@ class Pipeline:
 
         try:
             previous = self.db.latest_doc()
-            sources = await fetch_official(self.settings)
+            sources = await fetch_official(self.settings, previous)
 
             async with httpx.AsyncClient(
                 timeout=httpx.Timeout(self.settings.http_timeout_seconds, connect=5.0),

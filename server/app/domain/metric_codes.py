@@ -86,12 +86,13 @@ METRICS: dict[str, MetricSpec] = {
         (), (),
         ("backlog", "billion", "orders"),
     ),
+    # 已改为确定性源（sources/eia.py 直接解析 EIA-860M 的 xlsx），不再走搜索抽取。
     "eia_monthly_additions": MetricSpec(
         "eia_monthly_additions", "power", UNIT_GW, 45, 0, 1000,
-        "EIA monthly capacity additions", True,
-        "EIA-860M capacity additions", 14,
+        "EIA monthly net capacity additions", False,
+        "", 0,
         ("EIA", "GW"), (),
-        ("capacity", "MW", "GW", "additions", "generators"),
+        (),
     ),
 }
 

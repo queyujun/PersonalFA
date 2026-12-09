@@ -153,11 +153,17 @@ PDF pages are parsed too: the PJM BRA report is a 1.2 MB PDF and carries the lin
 `all prices cleared at the cap ($329.17)`. Only the first 20 pages are read, and the
 result goes through the same anchor windowing as HTML.
 
-**Known limit:** `eia_monthly_additions` stays manual. EIA publishes EIA-860M as an XLSX,
-but every download of `eia.gov/electricity/data/eia860m/xls/*.xlsx` returns an HTML
-interstitial instead of the file (checked with browser UA, Referer and Accept headers),
-so the table cannot be read. Wiring it up would need either a headless browser or the
-EIA API key, and the metric is monthly — manual entry costs about one value per month.
+`eia_monthly_additions` is a **deterministic** source rather than a search one
+(`app/sources/eia.py`): it scrapes the EIA-860M index page, picks the newest *published*
+month — the page keeps future months as commented-out rows, which is why naive parsing
+picks a 404 — downloads the ~14 MB workbook and computes
+`sum(Nameplate Capacity where Operating Month/Year == latest) − sum(where Retirement
+Month/Year == same month)`, in GW. Retirements net out, so a month with more retirements
+than additions is floored at 0 with the real figure kept in `note`.
+
+The workbook is only re-downloaded when the stored value is older than 20 days (EIA
+publishes monthly with a ~2 month lag), and the scheduler container is given 512 MB
+because openpyxl needs headroom on a 14 MB file.
 
 Inspect what today would search without spending anything:
 

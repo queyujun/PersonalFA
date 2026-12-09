@@ -49,7 +49,8 @@ services:
       - /tmp
     security_opt:
       - no-new-privileges:true
-    mem_limit: 256m
+    # 调度器要解析 14 MB 的 EIA-860M 表格（openpyxl），256m 偏紧
+    mem_limit: 512m
     cpus: 1.0
     logging:
       driver: json-file
