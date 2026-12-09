@@ -26,8 +26,17 @@ object HoldingValidator {
                 else null
             }
 
-            AssetType.MISC ->
-                if ((holding.manualValue ?: -1.0) < 0.0) ValidationFailure(R.string.err_holding_value) else null
+            AssetType.MISC -> when {
+                (holding.manualValue ?: -1.0) < 0.0 -> ValidationFailure(R.string.err_holding_value)
+                // 开启折旧时必须给率与起算日，否则现值会被算成原值或从今天起算，容易误导。
+                holding.depreciable == true && (holding.annualRatePercent ?: 0.0) <= 0.0 ->
+                    ValidationFailure(R.string.form_err_depreciation_rate)
+                holding.depreciable == true && (holding.annualRatePercent ?: 0.0) > 100.0 ->
+                    ValidationFailure(R.string.form_err_depreciation_rate)
+                holding.depreciable == true && holding.startDateEpochMs == null ->
+                    ValidationFailure(R.string.form_err_depreciation_start)
+                else -> null
+            }
 
             AssetType.ACCOUNT_CASH ->
                 if ((holding.manualValue ?: -1.0) < 0.0) ValidationFailure(R.string.err_holding_cash) else null

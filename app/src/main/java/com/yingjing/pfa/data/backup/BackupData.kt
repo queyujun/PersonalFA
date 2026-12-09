@@ -92,6 +92,8 @@ data class BackupHolding(
     val estimatedValue: Double? = null,
     val note: String? = null,
     val autoFetchNav: Boolean? = null,
+    // 其他(MISC)折旧开关；旧备份缺省 → null = 不折旧。
+    val depreciable: Boolean? = null,
     val createdAt: Long,
     val updatedAt: Long,
 )

@@ -925,7 +925,7 @@
     <string name="capex_badge_manual">Manual</string>
     <string name="capex_badge_pending">Pending</string>
     <string name="capex_chart_10y">10Y Treasury · 3Y</string>
-    <string name="capex_manual_hint">Only manual fields are saved; auto values and AI notes are kept.</string>
+    <string name="capex_manual_hint">Leave a field blank to clear that manual value so cloud sync can fill it. Auto values and AI notes are kept.</string>
     <string name="capex_preview_hint">This will replace the latest snapshot; you can undo it.</string>
     <string name="capex_section_layers">Four layers</string>
     <string name="capex_section_rates">Rates &amp; credit</string>
@@ -957,4 +957,10 @@
     <string name="capex_token_hide">Hide</string>
     <string name="capex_last_sync">Last sync %1$s</string>
     <string name="capex_never_synced">Never synced</string>
+    <string name="form_misc_depreciable">Depreciate over time</string>
+    <string name="form_misc_depreciable_hint">Value above is the original cost</string>
+    <string name="form_misc_depreciation_rate">Annual depreciation %</string>
+    <string name="form_misc_depreciation_start">Depreciation start (YYYY-MM-DD)</string>
+    <string name="form_err_depreciation_rate">Enter a depreciation rate above 0 and at most 100</string>
+    <string name="form_err_depreciation_start">Enter the depreciation start date</string>
 </resources>

@@ -197,4 +197,68 @@ class HoldingValueTest {
     fun misc_profitNull() {
         assertNull(HoldingValue.profit(misc(12_345.0, "老物件"), now))
     }
+    // ---- 其他类目折旧 ----
+
+    private fun depreciableMisc(
+        value: Double,
+        rate: Double?,
+        startMs: Long?,
+    ) = Holding(
+        userId = 1,
+        type = AssetType.MISC,
+        name = "摄影器材",
+        currency = Currency.CNY,
+        manualValue = value,
+        annualRatePercent = rate,
+        startDateEpochMs = startMs,
+        depreciable = true,
+    )
+
+    private val oneYear = 365.0 * 86_400_000.0
+
+    @Test
+    fun miscWithoutDepreciationFlagKeepsManualValue() {
+        val holding = misc(20_000.0).copy(annualRatePercent = 50.0, startDateEpochMs = now - oneYear.toLong())
+        // 没打开折旧开关时，率与日期都不参与估值。
+        assertEquals(20_000.0, HoldingValue.currentValue(holding, now), 0.001)
+    }
+
+    @Test
+    fun depreciationAtStartEqualsOriginal() {
+        val holding = depreciableMisc(20_000.0, 50.0, now)
+        assertEquals(20_000.0, HoldingValue.currentValue(holding, now), 1.0)
+    }
+
+    @Test
+    fun depreciationIsStraightLinePerYear() {
+        val holding = depreciableMisc(20_000.0, 25.0, now - oneYear.toLong())
+        // 每年折旧 25% → 一年后剩 75%
+        assertEquals(15_000.0, HoldingValue.currentValue(holding, now), 1.0)
+    }
+
+    @Test
+    fun depreciationFloorsAtZero() {
+        // 年折旧率 80%，已过 2 年 → 理论值 -60%，必须停在 0。
+        val holding = depreciableMisc(10_000.0, 80.0, now - (2 * oneYear).toLong())
+        assertEquals(0.0, HoldingValue.currentValue(holding, now), 0.001)
+    }
+
+    @Test
+    fun depreciationWithoutStartDateCountsFromNow() {
+        val holding = depreciableMisc(20_000.0, 50.0, null)
+        assertEquals(20_000.0, HoldingValue.currentValue(holding, now), 0.001)
+    }
+
+    @Test
+    fun depreciationWithZeroRateKeepsOriginal() {
+        val holding = depreciableMisc(20_000.0, 0.0, now - oneYear.toLong())
+        assertEquals(20_000.0, HoldingValue.currentValue(holding, now), 0.001)
+    }
+
+    @Test
+    fun depreciationIgnoresFutureStartDate() {
+        // 起算日还没到（未来日期）时不应产生负折旧（增值）。
+        val holding = depreciableMisc(20_000.0, 50.0, now + oneYear.toLong())
+        assertEquals(20_000.0, HoldingValue.currentValue(holding, now), 1.0)
+    }
 }

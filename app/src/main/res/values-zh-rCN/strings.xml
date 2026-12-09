@@ -925,7 +925,7 @@
     <string name="capex_badge_manual">手动</string>
     <string name="capex_badge_pending">待录入</string>
     <string name="capex_chart_10y">10Y 美债 · 3 年</string>
-    <string name="capex_manual_hint">只保存手动字段；自动值与 AI 判读保留。</string>
+    <string name="capex_manual_hint">留空即清除该字段的手动值，之后可由云端同步补上；自动值与 AI 判读保留。</string>
     <string name="capex_preview_hint">将替换最新快照；可撤销。</string>
     <string name="capex_section_layers">四层观察</string>
     <string name="capex_section_rates">利率与信用</string>
@@ -957,4 +957,10 @@
     <string name="capex_token_hide">隐藏</string>
     <string name="capex_last_sync">上次同步 %1$s</string>
     <string name="capex_never_synced">尚未同步</string>
+    <string name="form_misc_depreciable">按折旧计算</string>
+    <string name="form_misc_depreciable_hint">上面的金额视为原值</string>
+    <string name="form_misc_depreciation_rate">年折旧率 %</string>
+    <string name="form_misc_depreciation_start">折旧起算日 (YYYY-MM-DD)</string>
+    <string name="form_err_depreciation_rate">年折旧率需大于 0 且不超过 100</string>
+    <string name="form_err_depreciation_start">请填写折旧起算日</string>
 </resources>

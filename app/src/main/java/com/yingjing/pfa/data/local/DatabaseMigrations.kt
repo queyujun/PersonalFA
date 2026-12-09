@@ -76,6 +76,19 @@ object DatabaseMigrations {
         }
     }
 
+    /**
+     * 15→16：持仓表新增 `depreciable` 可空列（「其他」类目的折旧开关）。
+     *
+     * 只加列、不改既有列：旧行该列为 NULL，读取后视为「不折旧」，估值与升级前完全一致。
+     * 年折旧率复用既有 `annualRatePercent`，折旧起算日复用 `startDateEpochMs`
+     * （两者原本只被存款使用，其他类目下为空），因此无需再加列。
+     */
+    val MIGRATION_15_16: Migration = object : Migration(15, 16) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("ALTER TABLE `holdings` ADD COLUMN `depreciable` INTEGER")
+        }
+    }
+
     /** 全部已验证迁移（按版本顺序）；DatabaseModule 与测试共用，避免漏注册。 */
-    val ALL: Array<Migration> get() = arrayOf(MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
+    val ALL: Array<Migration> get() = arrayOf(MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
 }

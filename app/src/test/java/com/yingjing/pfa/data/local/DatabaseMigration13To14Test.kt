@@ -81,19 +81,30 @@ class DatabaseMigration13To14Test {
         }
     }
 
-    private fun rows(db: SupportSQLiteDatabase, table: String): List<List<String?>> =
-        db.query("SELECT * FROM `$table` ORDER BY 1, 2").use { c ->
+    private fun rows(
+        db: SupportSQLiteDatabase,
+        table: String,
+        columns: List<String>? = null,
+    ): List<List<String?>> =
+        db.query("SELECT ${columns?.joinToString { "`$it`" } ?: "*"} FROM `$table` ORDER BY 1, 2").use { c ->
             buildList {
                 while (c.moveToNext()) add((0 until c.columnCount).map { if (c.isNull(it)) null else c.getString(it) })
             }
         }
 
-    private fun rowsRaw(table: String): List<List<String?>> =
+    private fun rowsRaw(table: String, columns: List<String>? = null): List<List<String?>> =
         context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
-            db.rawQuery("SELECT * FROM `$table` ORDER BY 1, 2", null).use { c ->
+            db.rawQuery("SELECT ${columns?.joinToString { "`$it`" } ?: "*"} FROM `$table` ORDER BY 1, 2", null).use { c ->
                 buildList {
                     while (c.moveToNext()) add((0 until c.columnCount).map { if (c.isNull(it)) null else c.getString(it) })
                 }
+            }
+        }
+
+    private fun columnsRaw(table: String): List<String> =
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            db.rawQuery("PRAGMA table_info(`$table`)", null).use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(1)) }
             }
         }
 
@@ -101,12 +112,14 @@ class DatabaseMigration13To14Test {
     fun migrate13ToCurrent_preservesAllRows_createsSeriesTable_andReopens() = runTest {
         val tables = buildV13()
         assertTrue("v13 应含 9 张业务表", tables.size == 9 && "ai_report_records" in tables)
-        val expected = tables.associateWith { rowsRaw(it) }
+        // 迁移只允许「加列」；按迁移前的列清单逐列比对，新增列不参与。
+        val layout = tables.associateWith { columnsRaw(it) }
+        val expected = tables.associateWith { rowsRaw(it, layout.getValue(it)) }
 
         val migrated = current()
         val sql = migrated.openHelper.writableDatabase
-        assertEquals(15, sql.version)
-        tables.forEach { assertEquals(it, expected[it], rows(sql, it)) }
+        assertEquals(16, sql.version)
+        tables.forEach { assertEquals(it, expected[it], rows(sql, it, layout.getValue(it))) }
 
         // 新表结构：3 列 + 复合主键 (seriesCode, epochDay)
         val info = sql.query("PRAGMA table_info(`market_series_points`)").use { c ->
@@ -125,7 +138,7 @@ class DatabaseMigration13To14Test {
         val reopened = current()
         try {
             assertEquals(listOf(MarketSeriesPointEntity("fx_vix", 20_000, 26.36)), reopened.marketSeriesDao().series("fx_vix"))
-            tables.forEach { assertEquals(it, expected[it], rows(reopened.openHelper.writableDatabase, it)) }
+            tables.forEach { assertEquals(it, expected[it], rows(reopened.openHelper.writableDatabase, it, layout.getValue(it))) }
         } finally {
             reopened.close()
         }

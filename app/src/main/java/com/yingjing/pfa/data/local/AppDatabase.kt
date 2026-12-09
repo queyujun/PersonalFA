@@ -17,7 +17,7 @@ import androidx.room.RoomDatabase
         MarketSeriesPointEntity::class,
         CapexSnapshotEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

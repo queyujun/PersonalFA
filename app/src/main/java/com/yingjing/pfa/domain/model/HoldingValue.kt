@@ -19,9 +19,11 @@ object HoldingValue {
             (holding.quantity ?: 0.0) * (holding.currentPrice ?: holding.costPrice ?: 0.0)
 
         AssetType.ACCOUNT_CASH,
-        AssetType.EQUITY,
+        AssetType.EQUITY -> holding.manualValue ?: 0.0
+
+        // 其他：开启折旧时按直线法逐日折算，否则就是录入值本身。
         AssetType.MISC ->
-            holding.manualValue ?: 0.0
+            if (holding.depreciable == true) depreciatedValue(holding, nowMs) else holding.manualValue ?: 0.0
 
         AssetType.REAL_ESTATE ->
             // 开启指数估算且已有 sync 派生值时取估算值，否则回退录入值
@@ -42,6 +44,22 @@ object HoldingValue {
         val start = holding.startDateEpochMs ?: nowMs
         val days = ((nowMs - start).coerceAtLeast(0L)) / MS_PER_DAY
         return principal + principal * rate * (days / DAYS_PER_YEAR)
+    }
+
+    /**
+     * 其他(MISC)的折旧现值：直线法。
+     *
+     * `现值 = 原值 × (1 − 年折旧率 × 已过年数)`，下限 0（折到零就停在零）。
+     * 与存款计息同样按 365 天/年折算，`manualValue` 视作原值，`annualRatePercent`
+     * 是年折旧率，`startDateEpochMs` 是折旧起算日（缺失时按今天起算，即不折旧）。
+     */
+    fun depreciatedValue(holding: Holding, nowMs: Long): Double {
+        val original = holding.manualValue ?: 0.0
+        val rate = (holding.annualRatePercent ?: 0.0) / 100.0
+        if (rate <= 0.0) return original
+        val start = holding.startDateEpochMs ?: nowMs
+        val years = ((nowMs - start).coerceAtLeast(0L)) / MS_PER_DAY / DAYS_PER_YEAR
+        return (original * (1.0 - rate * years)).coerceAtLeast(0.0)
     }
 
     /** 持仓收益 = 现值 − 成本；无成本信息返回 null。 */

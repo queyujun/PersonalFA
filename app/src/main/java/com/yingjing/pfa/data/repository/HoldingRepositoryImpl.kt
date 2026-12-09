@@ -63,6 +63,7 @@ private fun HoldingEntity.toDomain() = Holding(
     estimatedValue = estimatedValue,
     note = note,
     autoFetchNav = autoFetchNav,
+    depreciable = depreciable,
     createdAtEpochMs = createdAt,
     updatedAtEpochMs = updatedAt,
 )
@@ -94,6 +95,7 @@ private fun Holding.toEntity() = HoldingEntity(
     estimatedValue = estimatedValue,
     note = note,
     autoFetchNav = autoFetchNav,
+    depreciable = depreciable,
     createdAt = createdAtEpochMs,
     updatedAt = updatedAtEpochMs,
 )

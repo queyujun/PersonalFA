@@ -169,6 +169,34 @@ fun HoldingFormScreen(
                 }
                 AssetType.MISC -> {
                     Field(stringResource(R.string.form_label_current_value), s.manualValue, KeyboardType.Number) { v -> viewModel.onField { copy(manualValue = v) } }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.padding(end = 12.dp)) {
+                            Text(stringResource(R.string.form_misc_depreciable), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                stringResource(R.string.form_misc_depreciable_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = s.depreciable,
+                            onCheckedChange = { v -> viewModel.onField { copy(depreciable = v) } },
+                        )
+                    }
+                    if (s.depreciable) {
+                        Field(
+                            stringResource(R.string.form_misc_depreciation_rate),
+                            s.annualRate,
+                            KeyboardType.Number,
+                        ) { v -> viewModel.onField { copy(annualRate = v) } }
+                        Field(stringResource(R.string.form_misc_depreciation_start), s.depreciationStart) { v ->
+                            viewModel.onField { copy(depreciationStart = v) }
+                        }
+                    }
                     Field(stringResource(R.string.form_label_note), s.note) { v -> viewModel.onField { copy(note = v) } }
                 }
                 AssetType.LIABILITY -> {

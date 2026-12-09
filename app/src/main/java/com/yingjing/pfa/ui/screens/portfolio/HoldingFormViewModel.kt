@@ -43,6 +43,9 @@ data class HoldingFormState(
     val monthlyPayment: String = "",
     val repaymentDay: String = "",
     val note: String = "",
+    // 其他(MISC)：折旧开关 + 起算日（率复用 annualRate）
+    val depreciable: Boolean = false,
+    val depreciationStart: String = "",
     val autoEstimate: Boolean = false,
     // 场外基金子分类：true=中国大陆（在线抓取净值），false=其他（手录净值）
     val autoFetchNav: Boolean = false,
@@ -108,6 +111,9 @@ class HoldingFormViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         val startDate = when (type) {
             AssetType.DEPOSIT -> loaded?.startDateEpochMs ?: now
+            // 折旧起算日：关掉折旧就清空，避免旧日期残留到下次开启。
+            AssetType.MISC ->
+                if (s.depreciable) parseDate(s.depreciationStart) ?: loaded?.startDateEpochMs ?: now else null
             else -> loaded?.startDateEpochMs
         }
         // 房产估算基准月：新建开启估算 → now；编辑时仅当「开启估算且原 baseDate 为空」
@@ -151,6 +157,8 @@ class HoldingFormViewModel @Inject constructor(
             estimatedValue = loaded?.estimatedValue,
             // 其他(MISC)备注；其余类型固定 null（向后兼容）
             note = if (type == AssetType.MISC) s.note.trim().ifBlank { null } else null,
+            // 其他(MISC)折旧开关：仅 true 落库，关闭即清空（旧数据缺省 null = 不折旧）。
+            depreciable = if (type == AssetType.MISC) s.depreciable.takeIf { it } else null,
             // 场外基金子分类：中国大陆(autoFetchNav=true) 在线抓取净值；其他/非 OTC → null。
             // 仅 true 才表示「中国大陆」，false（其他）归一为 null，与旧版 OTC 默认值一致。
             autoFetchNav = if (type == AssetType.OTC_FUND) s.autoFetchNav.takeIf { it } else null,
@@ -178,6 +186,8 @@ class HoldingFormViewModel @Inject constructor(
         monthlyPayment = monthlyPayment.toEditText(),
         repaymentDay = repaymentDay?.toString() ?: "",
         note = note ?: "",
+        depreciable = depreciable == true,
+        depreciationStart = if (depreciable == true) startDateEpochMs?.let { formatDate(it) } ?: "" else "",
         autoEstimate = autoEstimate == true,
         autoFetchNav = autoFetchNav == true,
     )

@@ -80,19 +80,30 @@ class DatabaseMigration14To15Test {
         }
     }
 
-    private fun rows(db: SupportSQLiteDatabase, table: String): List<List<String?>> =
-        db.query("SELECT * FROM `$table` ORDER BY 1, 2").use { c ->
+    private fun rows(
+        db: SupportSQLiteDatabase,
+        table: String,
+        columns: List<String>? = null,
+    ): List<List<String?>> =
+        db.query("SELECT ${columns?.joinToString { "`$it`" } ?: "*"} FROM `$table` ORDER BY 1, 2").use { c ->
             buildList {
                 while (c.moveToNext()) add((0 until c.columnCount).map { if (c.isNull(it)) null else c.getString(it) })
             }
         }
 
-    private fun rowsRaw(table: String): List<List<String?>> =
+    private fun rowsRaw(table: String, columns: List<String>? = null): List<List<String?>> =
         context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
-            db.rawQuery("SELECT * FROM `$table` ORDER BY 1, 2", null).use { c ->
+            db.rawQuery("SELECT ${columns?.joinToString { "`$it`" } ?: "*"} FROM `$table` ORDER BY 1, 2", null).use { c ->
                 buildList {
                     while (c.moveToNext()) add((0 until c.columnCount).map { if (c.isNull(it)) null else c.getString(it) })
                 }
+            }
+        }
+
+    private fun columnsRaw(table: String): List<String> =
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            db.rawQuery("PRAGMA table_info(`$table`)", null).use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(1)) }
             }
         }
 
@@ -100,12 +111,14 @@ class DatabaseMigration14To15Test {
     fun migrate14To15_preservesAllRows_createsCapexTable_andReopens() = runTest {
         val tables = buildV14()
         assertTrue("v14 应含 10 张业务表", tables.size == 10 && "market_series_points" in tables)
-        val expected = tables.associateWith { rowsRaw(it) }
+        // 迁移只允许「加列」；按迁移前的列清单逐列比对，新增列不参与。
+        val layout = tables.associateWith { columnsRaw(it) }
+        val expected = tables.associateWith { rowsRaw(it, layout.getValue(it)) }
 
         val migrated = current()
         val sql = migrated.openHelper.writableDatabase
-        assertEquals(15, sql.version)
-        tables.forEach { assertEquals(it, expected[it], rows(sql, it)) }
+        assertEquals(16, sql.version)
+        tables.forEach { assertEquals(it, expected[it], rows(sql, it, layout.getValue(it))) }
 
         val info = sql.query("PRAGMA table_info(`capex_snapshots`)").use { c ->
             buildList { while (c.moveToNext()) add(Triple(c.getString(1), c.getString(2), c.getInt(5))) }
@@ -141,7 +154,7 @@ class DatabaseMigration14To15Test {
         val reopened = current()
         try {
             assertEquals("fixture", reopened.capexSnapshotDao().latest()?.summary)
-            tables.forEach { assertEquals(it, expected[it], rows(reopened.openHelper.writableDatabase, it)) }
+            tables.forEach { assertEquals(it, expected[it], rows(reopened.openHelper.writableDatabase, it, layout.getValue(it))) }
         } finally {
             reopened.close()
         }

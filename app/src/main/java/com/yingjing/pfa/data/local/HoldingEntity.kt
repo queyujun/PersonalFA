@@ -36,6 +36,8 @@ data class HoldingEntity(
     val estimatedValue: Double? = null,
     val note: String? = null,
     val autoFetchNav: Boolean? = null,
+    /** 其他(MISC)：是否按折旧计算现值；率复用 annualRatePercent，起算日复用 startDateEpochMs。 */
+    val depreciable: Boolean? = null,
     val createdAt: Long,
     val updatedAt: Long,
 )

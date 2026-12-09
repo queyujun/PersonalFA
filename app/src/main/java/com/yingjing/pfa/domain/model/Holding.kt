@@ -45,6 +45,9 @@ data class Holding(
     // 场外基金子分类：autoFetchNav=true=中国大陆（在线抓取净值），null/false=其他（手录净值）。
     // 可为空，向后兼容旧 OTC 持仓（缺省 → null，视为手录）。
     val autoFetchNav: Boolean? = null,
+    // 其他(MISC)：是否按折旧计算现值。年折旧率复用 annualRatePercent，起算日复用
+    // startDateEpochMs（这两个字段原本只被存款使用）。可为空，旧数据缺省 → null = 不折旧。
+    val depreciable: Boolean? = null,
     val createdAtEpochMs: Long = 0,
     val updatedAtEpochMs: Long = 0,
 ) {
