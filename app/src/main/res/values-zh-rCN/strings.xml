@@ -967,4 +967,5 @@
     <string name="capex_alert_failed">云端本次未取到任何新数据，当前显示的全部是旧快照的值。</string>
     <string name="capex_alert_counts">%1$d 项缺失 · %2$d 项陈旧</string>
     <string name="capex_stale_marker">陈旧</string>
+    <string name="capex_data_times">数据更新时间</string>
 </resources>

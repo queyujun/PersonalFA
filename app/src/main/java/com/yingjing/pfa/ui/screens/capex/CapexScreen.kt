@@ -163,6 +163,8 @@ private fun CapexContent(
                     TokenCard(state)
                     PowerCard(state, onEdit = { showManual = true })
 
+                    CapexDataTimes(state.snapshot?.payload)
+
                     Text(
                         stringResource(R.string.capex_source_footer),
                         style = MaterialTheme.typography.labelSmall,
@@ -265,6 +267,46 @@ private fun CapexTopBar(
  * 目的很直接：让「源站改版导致抓取失效」这件事在同步时立刻可见，
  * 而不是让人自己发现某个数字几个月没动。
  */
+/**
+ * 页脚的数据时间戳：逐项列出每个指标自身的发布日期（`as_of`）。
+ *
+ * 用户看到的数字有的来自当日行情、有的来自上一季财报，光看页面分不出来。
+ * 这里用小字把「这个数是什么时候的」摊开，配合 stale 标记判断可信度。
+ */
+@Composable
+private fun CapexDataTimes(payload: com.yingjing.pfa.domain.model.CapexPayload?) {
+    if (payload == null) return
+    val rows = (CapexMetricCodes.auto + CapexMetricCodes.manual).mapNotNull { code ->
+        payload.metrics[code]?.let { code to it.asOf }
+    }
+    if (rows.isEmpty()) return
+    Spacer(Modifier.height(10.dp))
+    Text(
+        stringResource(R.string.capex_data_times),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(4.dp))
+    rows.forEach { (code, asOf) ->
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                stringResource(capexMetricLabelRes(code)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                asOf,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 @Composable
 private fun CapexAlertBanner(payload: com.yingjing.pfa.domain.model.CapexPayload?) {
     if (payload == null) return

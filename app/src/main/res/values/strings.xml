@@ -967,4 +967,5 @@
     <string name="capex_alert_failed">The cloud run fetched no new data; everything shown is carried over from an earlier snapshot.</string>
     <string name="capex_alert_counts">%1$d missing · %2$d stale</string>
     <string name="capex_stale_marker">stale</string>
+    <string name="capex_data_times">Data timestamps</string>
 </resources>
