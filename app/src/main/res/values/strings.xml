@@ -963,4 +963,8 @@
     <string name="form_misc_depreciation_start">Depreciation start (YYYY-MM-DD)</string>
     <string name="form_err_depreciation_rate">Enter a depreciation rate above 0 and at most 100</string>
     <string name="form_err_depreciation_start">Enter the depreciation start date</string>
+    <string name="capex_alert_title">Cloud data warning</string>
+    <string name="capex_alert_failed">The cloud run fetched no new data; everything shown is carried over from an earlier snapshot.</string>
+    <string name="capex_alert_counts">%1$d missing · %2$d stale</string>
+    <string name="capex_stale_marker">stale</string>
 </resources>

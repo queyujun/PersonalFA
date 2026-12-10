@@ -142,6 +142,7 @@ private fun CapexContent(
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    CapexAlertBanner(state.snapshot?.payload)
                     CapexHero(
                         state = state,
                         onAiUpdate = viewModel::updateWithAi,
@@ -250,6 +251,57 @@ private fun CapexTopBar(
         }
         IconButton(onClick = onSettings) {
             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.capex_open_settings))
+        }
+    }
+}
+
+/**
+ * 云端数据告警横幅。
+ *
+ * 触发条件（任一）：
+ * - 快照 status == failed：本次一条新数据都没取到，页面上全是旧值；
+ * - 存在 missing / stale 告警。
+ *
+ * 目的很直接：让「源站改版导致抓取失效」这件事在同步时立刻可见，
+ * 而不是让人自己发现某个数字几个月没动。
+ */
+@Composable
+private fun CapexAlertBanner(payload: com.yingjing.pfa.domain.model.CapexPayload?) {
+    if (payload == null) return
+    val missing = payload.warnings.count { it.startsWith("missing:") }
+    val stale = payload.warnings.count { it.startsWith("stale:") }
+    val failed = payload.remoteStatus == "failed"
+    if (!failed && missing == 0 && stale == 0) return
+
+    val bg = MaterialTheme.colorScheme.errorContainer
+    val fg = MaterialTheme.colorScheme.onErrorContainer
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(bg, RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(
+            stringResource(R.string.capex_alert_title),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = fg,
+        )
+        if (failed) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                stringResource(R.string.capex_alert_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = fg,
+            )
+        }
+        if (missing + stale > 0) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                stringResource(R.string.capex_alert_counts, missing, stale),
+                style = MaterialTheme.typography.bodySmall,
+                color = fg,
+            )
         }
     }
 }
@@ -592,11 +644,17 @@ private fun MetricCell(label: String, metric: CapexMetric?, modifier: Modifier =
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Black,
         )
-        if (metric == null) {
-            Text(
+        when {
+            metric == null -> Text(
                 stringResource(R.string.capex_badge_pending),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            metric.stale -> Text(
+                stringResource(R.string.capex_stale_marker),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error,
             )
         }
     }

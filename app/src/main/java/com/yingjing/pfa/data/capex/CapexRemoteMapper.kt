@@ -47,6 +47,7 @@ object CapexRemoteMapper {
             aiModel = remote.ai?.model,
             aiUpdatedAt = parseInstant(remote.ai?.updatedAt),
             manualUpdatedAt = null,
+            remoteStatus = remote.status.takeIf { it.isNotBlank() },
         )
         return RemoteMapped(
             payload = payload,

@@ -166,4 +166,19 @@ class CapexRemoteMapperTest {
         assertEquals("", mapped.payload.asOf)
         assertNull(mapped.payload.aiUpdatedAt)
     }
+
+    @Test
+    fun carriesRemoteStatusForInAppAlerting() {
+        val partial = CapexRemoteMapper.map(
+            RemoteSnapshot(status = "partial", metrics = mapOf("dgs10" to metric()), layers = layers()),
+        )
+        assertEquals("partial", partial.payload.remoteStatus)
+
+        val failed = CapexRemoteMapper.map(RemoteSnapshot(status = "failed", layers = layers()))
+        assertEquals("failed", failed.payload.remoteStatus)
+
+        // 空 status 不写入，避免出现 "" 让 UI 误判
+        val blank = CapexRemoteMapper.map(RemoteSnapshot(status = " ", layers = layers()))
+        assertNull(blank.payload.remoteStatus)
+    }
 }

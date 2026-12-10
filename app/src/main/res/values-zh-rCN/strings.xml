@@ -963,4 +963,8 @@
     <string name="form_misc_depreciation_start">折旧起算日 (YYYY-MM-DD)</string>
     <string name="form_err_depreciation_rate">年折旧率需大于 0 且不超过 100</string>
     <string name="form_err_depreciation_start">请填写折旧起算日</string>
+    <string name="capex_alert_title">云端数据告警</string>
+    <string name="capex_alert_failed">云端本次未取到任何新数据，当前显示的全部是旧快照的值。</string>
+    <string name="capex_alert_counts">%1$d 项缺失 · %2$d 项陈旧</string>
+    <string name="capex_stale_marker">陈旧</string>
 </resources>

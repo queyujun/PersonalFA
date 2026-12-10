@@ -51,6 +51,8 @@ data class CapexPayload(
     val aiModel: String? = null,
     val aiUpdatedAt: Long? = null,
     val manualUpdatedAt: Long? = null,
+    /** 云端快照的 status（ok / partial / failed）；本地生成的快照为 null。 */
+    val remoteStatus: String? = null,
 )
 
 /** 快照实体（Room → 领域）。 */
