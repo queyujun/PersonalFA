@@ -67,7 +67,7 @@ def merge_sources(
             continue
         old = previous_metrics.get(code)
         if old is not None:
-            stale = (today - old.as_of).days > spec.freshness_days
+            stale = (today - old.as_of).days > spec.max_age_days
             merged[code] = old.model_copy(update={"stale": stale})
             if stale:
                 warnings.append(f"stale:{code}")

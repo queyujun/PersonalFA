@@ -39,7 +39,7 @@ def plan_searches(
 
     顺序依据计划里的优先级（融资层最敏感），再按「最久没搜」排序：
     1. 缺失（previous 里没有）优先；
-    2. 过期（超过 freshness_days）其次；
+    2. 过期（超过 周期+发布滞后）其次；
     3. 跳过距上次搜索不足 `search_interval_days` 的字段（PJM 30 天、订单增速 45 天）；
     4. 最多 [limit] 条，且**永远不超过** [MAX_SEARCHES_PER_RUN]——
        额度上限是硬约束，不接受调用方放宽。
@@ -64,7 +64,7 @@ def plan_searches(
 def _reason(prior: Metric | None, spec: MetricSpec, today: date) -> str | None:
     if prior is None:
         return "missing"
-    if (today - prior.as_of).days > spec.freshness_days:
+    if (today - prior.as_of).days > spec.max_age_days:
         return "stale"
     return None
 

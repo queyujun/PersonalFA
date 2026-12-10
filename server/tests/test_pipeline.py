@@ -291,3 +291,67 @@ async def test_status_is_ok_when_everything_is_fresh(db: Database, monkeypatch) 
 
     assert result.doc is not None
     assert result.doc.status == "ok"
+
+
+# ---- 陈旧判据：按周期 + 发布滞后，而不是固定天数 ----
+
+
+def _doc_with(code: str, as_of: date) -> SnapshotDoc:
+    spec = METRICS[code]
+    return SnapshotDoc(
+        snapshot_id="snap_prev",
+        as_of=as_of,
+        generated_at="2026-01-01T00:00:00+00:00",
+        status="ok",
+        metrics={
+            code: Metric(
+                value=max(spec.min_value, 1.0),
+                unit=spec.unit,
+                as_of=as_of,
+                source="fixture",
+                method="auto",
+                provenance=Provenance(
+                    kind="official", url="https://example.com/x",
+                    retrieved_at="2026-01-01T00:00:00+00:00",
+                ),
+            )
+        },
+    )
+
+
+def test_annual_metric_is_not_stale_between_auctions() -> None:
+    """PJM 是年度拍卖：距上次约 300 天（不足一个周期+滞后）依然是可接受的最新一期。"""
+    merged, _, warnings, _, _ = merge_sources([], _doc_with("pjm_capacity_price", date(2026, 2, 11)), TODAY)
+    assert merged["pjm_capacity_price"].stale is False
+    assert "stale:pjm_capacity_price" not in warnings
+
+
+def test_annual_metric_becomes_stale_past_one_cycle_plus_lag() -> None:
+    merged, _, warnings, _, _ = merge_sources([], _doc_with("pjm_capacity_price", date(2024, 6, 1)), TODAY)
+    assert merged["pjm_capacity_price"].stale is True
+    assert "stale:pjm_capacity_price" in warnings
+
+
+def test_monthly_metric_tolerates_publication_lag() -> None:
+    """EIA 月度数据滞后约两个月：10 月的数据在 12 月仍算最新。"""
+    merged, _, _, _, _ = merge_sources([], _doc_with("eia_monthly_additions", date(2026, 10, 31)), TODAY)
+    assert merged["eia_monthly_additions"].stale is False
+
+
+def test_monthly_metric_is_stale_after_a_missed_period() -> None:
+    merged, _, warnings, _, _ = merge_sources([], _doc_with("eia_monthly_additions", date(2026, 6, 30)), TODAY)
+    assert merged["eia_monthly_additions"].stale is True
+    assert "stale:eia_monthly_additions" in warnings
+
+
+def test_quarterly_metric_is_stale_when_a_quarter_is_missing() -> None:
+    """GEV backlog 停在 Q2 而 Q3 已发布时，必须报陈旧。"""
+    merged, _, warnings, _, _ = merge_sources([], _doc_with("gev_backlog", date(2026, 6, 30)), TODAY)
+    assert merged["gev_backlog"].stale is True
+    assert "stale:gev_backlog" in warnings
+
+
+def test_daily_metric_still_goes_stale_quickly() -> None:
+    merged, _, warnings, _, _ = merge_sources([], _doc_with("dgs10", date(2026, 11, 20)), TODAY)
+    assert merged["dgs10"].stale is True
+    assert "stale:dgs10" in warnings

@@ -180,6 +180,13 @@ Two things make a broken upstream obvious instead of quietly serving stale numbe
   `failed` means the run fetched nothing new and every value is carried over. (Earlier the
   status only checked whether a metric existed, so a day where every source died still
   reported `ok`.)
+- **Staleness uses the source's cadence, not a fixed age.** Each metric carries
+  `cadence_days` (how often the source updates) and `publication_lag_days` (how long the
+  publisher takes), and is stale only past their sum. A fixed day count made an annual
+  auction look stale for ten months of the year and a monthly series with a two-month
+  publication lag look stale half the cycle. Current maxima: 3-4 days for quotes,
+  9 for weekly spreads, 30 for the CoreWeave bond, 91 for EIA (31 + 60 lag),
+  137 for quarterly filings, 410 for the PJM auction.
 - **Per-source error codes** name the failure mode: `fred_parse_empty:DGS10`,
   `fred_http_error:...`, `tencent_parse_empty:usCRWV.AM`, `openrouter_no_pricing`,
   `eia_schema_drift:Nameplate Capacity (MW)`, `eia_no_published_file`, and so on.
