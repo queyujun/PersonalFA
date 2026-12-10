@@ -153,13 +153,19 @@ def _counts(worksheet, month_col: str, year_col: str) -> dict[tuple[int, int], i
 
 def compute_monthly_net(workbook) -> MonthlyNet | None:
     """取 Operating 表里最新的一个投运月份，算该月「新增 − 退役」。"""
-    operating = workbook["Operating"] if "Operating" in workbook.sheetnames else None
-    if operating is None:
-        return None
+    net, _ = _compute_with_reason(workbook)
+    return net
+
+
+def _compute_with_reason(workbook) -> tuple[MonthlyNet | None, str | None]:
+    """解析并给出失败原因，供上游区分「表结构变了」与「下载失败」。"""
+    if "Operating" not in workbook.sheetnames:
+        return None, "eia_no_operating_sheet"
+    operating = workbook["Operating"]
 
     added = _totals(operating, "Operating Month", "Operating Year")
     if not added:
-        return None
+        return None, _drift_reason(operating)
     year, month = max(added)
 
     retired_ws = workbook["Retired"] if "Retired" in workbook.sheetnames else None
@@ -174,7 +180,26 @@ def compute_monthly_net(workbook) -> MonthlyNet | None:
         retired_mw=retired.get((year, month), 0.0),
         added_units=added_units,
         retired_units=retired_units,
+    ), None
+
+
+def _drift_reason(worksheet) -> str:
+    """没有可用数据时判断是「列名变了」还是「就是没有行」。"""
+    header_index = _header_row(worksheet)
+    if header_index is None:
+        return "eia_schema_drift:header"
+    header = list(next(worksheet.iter_rows(min_row=header_index, values_only=True), []) or [])
+    required = (
+        ("Nameplate Capacity (MW)", "Operating Month", "Operating Year"),
+        ("Nameplate Capacity (MW)", "Retirement Month", "Retirement Year"),
     )
+    for group in required:
+        if _column(header, group[0]) is None and "Retirement" in group[1]:
+            continue  # Retired 表缺列不影响「新增」这条主路径
+        for name in group:
+            if _column(header, name) is None:
+                return f"eia_schema_drift:{name}"
+    return "eia_parse_empty"
 
 
 def build_metric(net: MonthlyNet, source_url: str) -> Metric:
@@ -217,7 +242,7 @@ async def fetch_eia(
         xlsx_url = newest_published_url(page.text)
         if xlsx_url is None:
             return SourceResult(
-                id="eia", ok=False, latency_ms=timer.elapsed_ms, error="no published file"
+                id="eia", ok=False, latency_ms=timer.elapsed_ms, error="eia_no_published_file"
             )
 
         response = await client.get(xlsx_url, timeout=DOWNLOAD_TIMEOUT, headers={"Accept": "*/*"})
@@ -225,13 +250,13 @@ async def fetch_eia(
         content = response.content
         if len(content) > MAX_XLSX_BYTES:
             return SourceResult(
-                id="eia", ok=False, latency_ms=timer.elapsed_ms, error="xlsx too large"
+                id="eia", ok=False, latency_ms=timer.elapsed_ms, error="eia_too_large"
             )
 
-        net = _parse_workbook(content)
+        net, reason = _parse_workbook(content)
         if net is None:
             return SourceResult(
-                id="eia", ok=False, latency_ms=timer.elapsed_ms, error="parse failed"
+                id="eia", ok=False, latency_ms=timer.elapsed_ms, error=reason or "eia_parse_error"
             )
         return SourceResult(
             id="eia",
@@ -241,19 +266,19 @@ async def fetch_eia(
         )
     except httpx.HTTPError as exc:
         return SourceResult(
-            id="eia", ok=False, latency_ms=timer.elapsed_ms, error=type(exc).__name__
+            id="eia", ok=False, latency_ms=timer.elapsed_ms, error=f"eia_download_error:{type(exc).__name__}"
         )
 
 
-def _parse_workbook(content: bytes) -> MonthlyNet | None:
+def _parse_workbook(content: bytes) -> tuple[MonthlyNet | None, str | None]:
     """独立成函数，便于用内存里合成的工作簿做测试。"""
     try:
         import openpyxl
 
         workbook = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
         try:
-            return compute_monthly_net(workbook)
+            return _compute_with_reason(workbook)
         finally:
             workbook.close()
-    except Exception:  # noqa: BLE001 - 解析库异常类型不稳定
-        return None
+    except Exception as exc:  # noqa: BLE001 - 解析库异常类型不稳定
+        return None, f"eia_parse_error:{type(exc).__name__}"

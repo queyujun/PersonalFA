@@ -170,3 +170,20 @@ Inspect what today would search without spending anything:
 ```bash
 docker compose exec -T capex-api python -m app.cli plan
 ```
+
+### Degradation is visible, not silent
+
+Two things make a broken upstream obvious instead of quietly serving stale numbers:
+
+- **Snapshot `status` reflects freshness, not mere presence.** `ok` means no warnings and
+  every source healthy; `partial` means some metrics are missing/stale or a source failed;
+  `failed` means the run fetched nothing new and every value is carried over. (Earlier the
+  status only checked whether a metric existed, so a day where every source died still
+  reported `ok`.)
+- **Per-source error codes** name the failure mode: `fred_parse_empty:DGS10`,
+  `fred_http_error:...`, `tencent_parse_empty:usCRWV.AM`, `openrouter_no_pricing`,
+  `eia_schema_drift:Nameplate Capacity (MW)`, `eia_no_published_file`, and so on.
+  A schema change at the source is distinguishable from a network blip.
+
+The app renders `warnings` and the snapshot status as a banner, and marks each stale metric,
+so a source format change surfaces on the next sync rather than waiting to be noticed.

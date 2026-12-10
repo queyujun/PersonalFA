@@ -35,7 +35,7 @@ async def fetch_openrouter(client: httpx.AsyncClient, settings: Settings) -> Sou
         response.raise_for_status()
         parsed = parse_pricing(response.json())
         if parsed is None:
-            return SourceResult("openrouter", False, latency_ms=timer.elapsed_ms, error="no paid models")
+            return SourceResult("openrouter", False, latency_ms=timer.elapsed_ms, error="openrouter_no_pricing")
         value, count = parsed
         day = datetime.now(timezone.utc).date()
         provenance = Provenance(
@@ -65,4 +65,4 @@ async def fetch_openrouter(client: httpx.AsyncClient, settings: Settings) -> Sou
         }
         return SourceResult("openrouter", True, metrics, timer.elapsed_ms)
     except (httpx.HTTPError, ValueError, TypeError) as exc:
-        return SourceResult("openrouter", False, latency_ms=timer.elapsed_ms, error=type(exc).__name__)
+        return SourceResult("openrouter", False, latency_ms=timer.elapsed_ms, error=f"openrouter_error:{type(exc).__name__}")

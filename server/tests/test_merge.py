@@ -32,7 +32,7 @@ def _doc(metrics: dict[str, Metric], layers: dict | None = None) -> SnapshotDoc:
 def test_fresh_source_replaces_previous() -> None:
     previous = _doc({"dgs10": _metric("dgs10", 4.90, date(2026, 12, 5))})
     source = SourceResult("fred", True, {"dgs10": _metric("dgs10", 5.07, date(2026, 12, 7))})
-    merged, _, warnings, _ = merge_sources([source], previous, date(2026, 12, 7))
+    merged, _, warnings, _, _ = merge_sources([source], previous, date(2026, 12, 7))
     assert merged["dgs10"].value == 5.07
     assert merged["dgs10"].stale is False
     assert "stale:dgs10" not in warnings
@@ -40,7 +40,7 @@ def test_fresh_source_replaces_previous() -> None:
 
 def test_missing_source_keeps_last_good_and_marks_stale() -> None:
     previous = _doc({"dgs10": _metric("dgs10", 4.90, date(2026, 12, 1))})
-    merged, _, warnings, _ = merge_sources([], previous, date(2026, 12, 7))
+    merged, _, warnings, _, _ = merge_sources([], previous, date(2026, 12, 7))
     assert merged["dgs10"].value == 4.90
     assert merged["dgs10"].stale is True
     assert "stale:dgs10" in warnings
@@ -48,6 +48,6 @@ def test_missing_source_keeps_last_good_and_marks_stale() -> None:
 
 def test_search_field_kept_from_previous() -> None:
     previous = _doc({"coreweave_ytm": _metric("coreweave_ytm", 15.8, date(2026, 11, 28), method="search")})
-    merged, _, _, _ = merge_sources([], previous, date(2026, 12, 7))
+    merged, _, _, _, _ = merge_sources([], previous, date(2026, 12, 7))
     assert merged["coreweave_ytm"].value == 15.8
     assert merged["coreweave_ytm"].method == "search"

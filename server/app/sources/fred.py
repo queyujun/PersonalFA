@@ -66,7 +66,7 @@ async def _fetch_one(
         response.raise_for_status()
         parsed = parse_last_value(response.text)
         if parsed is None:
-            return code, None, f"{series_id}: empty"
+            return code, None, f"fred_parse_empty:{series_id}"
         value, day = parsed
         return code, Metric(
             value=value,
@@ -82,4 +82,5 @@ async def _fetch_one(
             ),
         ), None
     except (httpx.HTTPError, ValueError) as exc:
-        return code, None, f"{series_id}: {type(exc).__name__}"
+        kind = "http" if isinstance(exc, httpx.HTTPError) else "parse"
+        return code, None, f"fred_{kind}_error:{series_id}:{type(exc).__name__}"

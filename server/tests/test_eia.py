@@ -187,3 +187,42 @@ def test_negative_net_is_floored_and_recorded() -> None:
     assert metric.value == 0.0
     assert "floored" in (metric.note or "")
     assert "-0.80" in (metric.note or "")
+
+
+# ---- 表结构漂移的诊断 ----
+
+
+def _drifted_workbook() -> "openpyxl.Workbook":
+    """列名被改掉的工作簿：表头还在，但容量列不见了。"""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Operating"
+    ws.append(["Inventory of Operating Generators"] + [None] * 20)
+    ws.append([None] * 21)
+    header = _row(20, **{"0": "Entity ID"})
+    header[12] = "Capacity (MW)"          # 原为 Nameplate Capacity (MW)
+    header[18] = "Operating Month"
+    header[19] = "Operating Year"
+    ws.append(header)
+    ws.append(_row(20, **{"0": 1, "12": 500, "18": 10, "19": 2026}))
+    return wb
+
+
+def test_schema_drift_is_reported_not_silently_empty() -> None:
+    from app.sources.eia import _compute_with_reason
+
+    net, reason = _compute_with_reason(_drifted_workbook())
+    assert net is None
+    assert reason is not None
+    assert reason.startswith("eia_schema_drift")
+    assert "Nameplate Capacity (MW)" in reason
+
+
+def test_missing_operating_sheet_is_reported() -> None:
+    from app.sources.eia import _compute_with_reason
+
+    wb = openpyxl.Workbook()
+    wb.active.title = "Something Else"
+    net, reason = _compute_with_reason(wb)
+    assert net is None
+    assert reason == "eia_no_operating_sheet"

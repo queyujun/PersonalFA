@@ -39,7 +39,7 @@ def merge_sources(
     previous: SnapshotDoc | None,
     today: date,
     searched: dict[str, Metric] | None = None,
-) -> tuple[dict[str, Metric], dict, list[str], list[SourceStatus]]:
+) -> tuple[dict[str, Metric], dict, list[str], list[SourceStatus], int]:
     """确定性源 + 搜索结果 + last-good 合并。
 
     优先级：确定性源 > 当天搜索 > 上一份快照的旧值。
@@ -51,16 +51,19 @@ def merge_sources(
     previous_metrics = previous.metrics if previous else {}
     merged: dict[str, Metric] = {}
     warnings: list[str] = []
+    fresh = 0
 
     for code in (*AUTO_CODES, *SEARCH_CODES):
         spec = METRICS[code]
         candidate = fetched.get(code)
         if candidate is not None:
             merged[code] = candidate.model_copy(update={"stale": False})
+            fresh += 1
             continue
         fresh_search = searched.get(code)
         if fresh_search is not None:
             merged[code] = fresh_search.model_copy(update={"stale": False})
+            fresh += 1
             continue
         old = previous_metrics.get(code)
         if old is not None:
@@ -82,7 +85,7 @@ def merge_sources(
         )
         for s in sources
     ]
-    return merged, layers, warnings, source_status
+    return merged, layers, warnings, source_status, fresh
 
 
 class Pipeline:
@@ -113,7 +116,7 @@ class Pipeline:
                 follow_redirects=True,
             ) as http:
                 search_run = await self._run_search_stage(http, previous, today, dry_run)
-                metrics, layers, warnings, source_status = merge_sources(
+                metrics, layers, warnings, source_status, fresh_count = merge_sources(
                     sources, previous, today, search_run.metrics
                 )
                 source_status = source_status + self._search_status(search_run)
@@ -129,8 +132,18 @@ class Pipeline:
                     http, today, metrics, warnings, previous, search_run, dry_run
                 )
 
-            missing_auto = [code for code in AUTO_CODES if code not in metrics]
-            status = "ok" if not missing_auto else "partial"
+            # 旧逻辑只看「指标在不在」，但 merge 会把上一份快照的旧值填进来，
+            # 于是所有源全挂的当天也会写成 ok。改为按「本次是否取到新数据」判定：
+            #   failed  — 一条新数据都没取到（全部沿用旧值）
+            #   partial — 有条目缺失/陈旧，或有源失败
+            #   ok      — 无告警且所有源正常
+            any_source_failed = any(not item.ok for item in source_status)
+            if fresh_count == 0:
+                status = "failed"
+            elif warnings or any_source_failed:
+                status = "partial"
+            else:
+                status = "ok"
             doc = SnapshotDoc(
                 snapshot_id=self.db.next_snapshot_id(today),
                 as_of=today,

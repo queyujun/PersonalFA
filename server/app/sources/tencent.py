@@ -48,7 +48,7 @@ async def fetch_tencent(client: httpx.AsyncClient, settings: Settings) -> Source
             response.raise_for_status()
             parsed = parse_last_close(response.json(), symbol)
             if parsed is None:
-                errors.append(f"{symbol}: empty")
+                errors.append(f"tencent_parse_empty:{symbol}")
                 continue
             value, day = parsed
             metrics[code] = Metric(
@@ -65,7 +65,7 @@ async def fetch_tencent(client: httpx.AsyncClient, settings: Settings) -> Source
                 ),
             )
         except (httpx.HTTPError, ValueError, TypeError) as exc:
-            errors.append(f"{symbol}: {type(exc).__name__}")
+            errors.append(f"tencent_error:{symbol}:{type(exc).__name__}")
     return SourceResult(
         id="tencent",
         ok=len(metrics) == len(TENCENT_SERIES),

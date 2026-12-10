@@ -7,6 +7,7 @@ import pytest
 
 from app.pipeline.run import Pipeline, merge_sources
 from app.sources.base import SourceResult
+from app.domain.metric_codes import AUTO_CODES, METRICS, SEARCH_CODES
 from app.domain.models import LayerNote, Metric, Provenance, SnapshotDoc
 from app.store.db import Database
 
@@ -51,14 +52,14 @@ def test_deterministic_source_beats_search_result() -> None:
         metrics={"dgs10": _metric("dgs10", 5.01, "%", "auto")},
     )
     searched = {"dgs10": _metric("dgs10", 9.99, "%")}
-    merged, _, _, _ = merge_sources([source], None, TODAY, searched)
+    merged, _, _, _, _ = merge_sources([source], None, TODAY, searched)
     assert merged["dgs10"].value == pytest.approx(5.01)
     assert merged["dgs10"].method == "auto"
 
 
 def test_search_result_used_when_source_missing() -> None:
     searched = {"coreweave_ytm": _metric("coreweave_ytm", 15.8, "%")}
-    merged, _, warnings, _ = merge_sources([], None, TODAY, searched)
+    merged, _, warnings, _, _ = merge_sources([], None, TODAY, searched)
     assert merged["coreweave_ytm"].value == pytest.approx(15.8)
     assert "missing:coreweave_ytm" not in warnings
 
@@ -71,13 +72,14 @@ def test_previous_value_is_carried_and_marked_stale() -> None:
         generated_at="2026-06-01T00:00:00+00:00", status="partial",
         metrics={"coreweave_ytm": old},
     )
-    merged, _, warnings, _ = merge_sources([], previous, TODAY)
+    merged, _, warnings, _, _ = merge_sources([], previous, TODAY)
     assert merged["coreweave_ytm"].stale is True
     assert "stale:coreweave_ytm" in warnings
 
 
 def test_missing_everywhere_produces_warning_not_null() -> None:
-    merged, _, warnings, _ = merge_sources([], None, TODAY)
+    merged, _, warnings, _, fresh = merge_sources([], None, TODAY)
+    assert fresh == 0
     # 契约：缺失就省略，绝不输出 null。
     assert "coreweave_ytm" not in merged
     assert "missing:coreweave_ytm" in warnings
@@ -209,3 +211,83 @@ async def test_pipeline_records_usage_and_evidence(db: Database, monkeypatch) ->
     rows = db.evidence_for(result.doc.snapshot_id)
     assert len(rows) == 1
     assert rows[0]["url"] == "https://example.com/x"
+
+
+# ---- 快照状态语义：不能因为「旧值还在」就报 ok ----
+
+
+def _full_doc() -> SnapshotDoc:
+    """上一份快照：所有 code 都在，且 as_of 是今天（因此不会被标 stale）。"""
+    metrics = {}
+    for code in (*AUTO_CODES, *SEARCH_CODES):
+        spec = METRICS[code]
+        metrics[code] = Metric(
+            value=max(spec.min_value, 1.0),
+            unit=spec.unit,
+            as_of=TODAY,
+            source="fixture",
+            method="auto",
+            provenance=Provenance(
+                kind="official", url="https://example.com/x",
+                retrieved_at="2026-12-08T00:00:00+00:00",
+            ),
+        )
+    return SnapshotDoc(
+        snapshot_id="snap_prev", as_of=TODAY,
+        generated_at="2026-12-08T00:00:00+00:00", status="ok", metrics=metrics,
+    )
+
+
+async def _run_with(monkeypatch, db, sources):
+    from app.config import Settings
+
+    settings = Settings(
+        data_dir=db.path.parent,
+        database_path=str(db.path),
+        search_backend="disabled",
+        tavily_api_key="",
+        deepseek_api_key="",
+    )
+
+    async def fake_official(_settings, _previous=None):
+        return sources
+
+    monkeypatch.setattr("app.pipeline.run.fetch_official", fake_official)
+    return await Pipeline(settings, db).run(dry_run=False)
+
+
+@pytest.mark.asyncio
+async def test_status_is_failed_when_no_source_delivers(db: Database, monkeypatch) -> None:
+    """所有源全挂、但上一份快照仍能填满 metrics 时，状态必须是 failed 而不是 ok。"""
+    db.insert_snapshot(_full_doc())
+    failed = SourceResult(id="fred", ok=False, metrics={}, error="fred_http_error:X:ConnectError")
+
+    result = await _run_with(monkeypatch, db, [failed])
+
+    assert result.doc is not None
+    assert result.doc.status == "failed"
+    # 旧值仍保留，且被标为陈旧/不陈旧都行——但不能凭空消失
+    assert "dgs10" in result.doc.metrics
+
+
+@pytest.mark.asyncio
+async def test_status_is_partial_when_a_source_fails_but_others_work(db: Database, monkeypatch) -> None:
+    db.insert_snapshot(_full_doc())
+    good = SourceResult(id="fred", ok=True, metrics={"dgs10": _metric("dgs10", 5.01, "%", "auto")})
+    bad = SourceResult(id="eia", ok=False, metrics={}, error="eia_schema_drift:Nameplate Capacity (MW)")
+
+    result = await _run_with(monkeypatch, db, [good, bad])
+
+    assert result.doc is not None
+    assert result.doc.status == "partial"
+
+
+@pytest.mark.asyncio
+async def test_status_is_ok_when_everything_is_fresh(db: Database, monkeypatch) -> None:
+    db.insert_snapshot(_full_doc())
+    good = SourceResult(id="fred", ok=True, metrics={"dgs10": _metric("dgs10", 5.01, "%", "auto")})
+
+    result = await _run_with(monkeypatch, db, [good])
+
+    assert result.doc is not None
+    assert result.doc.status == "ok"

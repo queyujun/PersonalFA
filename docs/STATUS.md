@@ -2,7 +2,27 @@
 
 > 给「下一次会话」看的交接文档。优先阅读下面的续接入口；后文排查过程中的旧状态不代表当前状态。
 
-## 下次会话续接入口（2026-12-09，EIA 改为确定性源 — 六个半自动字段全部自动）
+## 下次会话续接入口（2026-12-10，降级可见性：状态语义 + 诊断码 + App 告警）
+
+- **背景**：用户问「源站格式变了，云端还能继续分析吗？不能的话 App 同步时能否提醒？」核对后确认数据不会被写坏（拿不准就不填、保留旧值、绝不编数），但**失败是静默的**——并发现一个真实缺陷。
+- **修掉的缺陷：`status` 只看「指标在不在」，不看新鲜度。** `merge_sources` 会把上一份快照的旧值填进 metrics，于是所有源全挂的当天照样写 `status: ok`。改为按「本次是否取到新数据」判定：
+  - `failed` — 一条新数据都没取到（全部沿用旧值）
+  - `partial` — 有 missing/stale 告警，或有源失败
+  - `ok` — 无告警且所有源正常
+  - `merge_sources` 相应改为返回 `(merged, layers, warnings, source_status, fresh_count)`。
+- **诊断码**（区分「源站改版」与「网络抖动」）：
+  - FRED：`fred_parse_empty:<ID>` / `fred_http_error:<ID>:<Exc>` / `fred_parse_error:...`
+  - 腾讯：`tencent_parse_empty:<symbol>` / `tencent_error:<symbol>:<Exc>`
+  - OpenRouter：`openrouter_no_pricing` / `openrouter_error:<Exc>`
+  - EIA：`eia_schema_drift:<列名>` / `eia_no_operating_sheet` / `eia_no_published_file` / `eia_download_error:<Exc>` / `eia_parse_empty`；`_compute_with_reason` 负责给出原因，`_parse_workbook` 返回 `(结果, 原因)`。
+- **App 侧告警（用户要求：同步时直接显示）**：
+  - `CapexPayload` 新增可选 `remoteStatus`（旧行缺省 null，可解码），由 `CapexRemoteMapper` 从远端 `status` 映射。
+  - 页面顶部新增 `CapexAlertBanner`：status=failed 时提示「本次未取到任何新数据」；有告警时显示「N 项缺失 · M 项陈旧」。
+  - `MetricCell` 对 `stale` 指标显示「陈旧」标记（错误色）。
+  - 三语文案：`capex_alert_title` / `capex_alert_failed` / `capex_alert_counts` / `capex_stale_marker`。
+- 测试：服务端 **123 passed**（新增状态语义 3 项、EIA schema 漂移 2 项）；App 侧新增 `remoteStatus` 映射 1 项。
+
+## 上一批续接入口（2026-12-09，EIA 改为确定性源 — 六个半自动字段全部自动）
 
 - **六个半自动字段现在 6/6 全自动**，最新快照 `snap_20261209_03`（status ok，17 个指标）。
 - **EIA 之前判错、已修正**：`eia.gov/electricity/data/eia860m/xls/*.xlsx` 并不是被反爬拦截——页面把**未发布的月份**写成 HTML 注释占位（`<!--<tr>…-->`），请求那些路径才会 301 到首页。剥掉注释后取最新已发布月份即可正常下载（14 MB）。
